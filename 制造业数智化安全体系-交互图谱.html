@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>制造业数智化安全体系 · 交互版</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1f2430;background:#f5f6f9;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  ::selection{background:#cfe0fb}
+
+  /* ---------- topbar ---------- */
+  #topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:18px;height:58px;padding:0 22px;
+    background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid #e6e9ee}
+  .brand{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+  .logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#6d5ce7,#2f80ed)}
+  .bt{font-size:15px;font-weight:800;letter-spacing:.2px}
+  .bv{font-size:11px;color:#98a1ae;border:1px solid #e2e6ee;border-radius:9px;padding:1px 7px}
+  .searchwrap{position:relative;margin-left:auto;width:min(420px,42vw)}
+  #q{width:100%;height:34px;border:1px solid #e2e6ee;background:#f7f8fa;border-radius:9px;padding:0 12px 0 32px;font-size:13px;outline:none;transition:.15s}
+  #q:focus{border-color:#9dbdf3;background:#fff;box-shadow:0 0 0 3px rgba(47,128,237,.12)}
+  .sicon{position:absolute;left:11px;top:9px;width:14px;height:14px;border:1.6px solid #a7afbb;border-radius:50%}
+  .sicon::after{content:"";position:absolute;right:-4px;bottom:-3px;width:6px;height:1.6px;background:#a7afbb;transform:rotate(45deg)}
+  .results{position:absolute;top:40px;left:0;right:0;background:#fff;border:1px solid #e2e6ee;border-radius:10px;box-shadow:0 12px 32px rgba(16,24,40,.14);max-height:60vh;overflow:auto;padding:6px}
+  .results .ri{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer}
+  .results .ri:hover,.results .ri.on{background:#f2f6fd}
+  .results .ri .rc{font-size:10.5px;font-weight:700;color:#fff;border-radius:6px;padding:2px 6px;flex:0 0 auto}
+  .results .ri .rn{font-size:13px;font-weight:600}
+  .results .ri .rl{font-size:11px;color:#98a1ae;margin-left:auto}
+  .results .empty{padding:12px;font-size:12.5px;color:#98a1ae;text-align:center}
+
+  /* ---------- views ---------- */
+  .view{padding:22px}
+  .view[hidden]{display:none}
+
+  /* ---------- overview ---------- */
+  #view-overview{padding:26px 30px 30px}
+  .ovhead{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+  .ovhead h1{font-size:25px;font-weight:800;letter-spacing:.3px}
+  .ovhead .sub{margin-top:7px;font-size:12.5px;color:#7a828f;line-height:1.6}
+  .ovhead .sub b{color:#4b5563;font-weight:600}
+  .tip{font-size:12px;color:#6b7280;background:#eef3fc;border:1px solid #dbe6fa;border-radius:16px;padding:6px 14px;white-space:nowrap}
+  .layer{display:flex;align-items:stretch;gap:14px}
+  .band{width:132px;flex:0 0 132px;border-radius:10px;display:flex;flex-direction:column;justify-content:center;padding:12px 14px;color:#fff}
+  .band .code{font-size:12px;font-weight:700;opacity:.92;letter-spacing:.5px}
+  .band .name{font-size:15px;font-weight:800;margin-top:4px;line-height:1.25}
+  .cards{flex:1;display:flex;gap:13px}
+  .card{flex:1;background:#fff;border:1px solid #e6e9ee;border-radius:10px;padding:11px 13px 12px 14px;border-left-width:3px;border-left-style:solid;
+    box-shadow:0 1px 2px rgba(16,24,40,.04);position:relative;cursor:pointer;transition:transform .14s,box-shadow .14s}
+  .card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(16,24,40,.12)}
+  .card:hover .go{opacity:1}
+  .card .top{display:flex;align-items:flex-start;gap:8px}
+  .card .t{font-size:14px;font-weight:700;line-height:1.25}
+  .card .chip{margin-left:auto;flex:0 0 auto;font-size:10.5px;font-weight:600;border-radius:9px;padding:2px 8px;background:#f0f2f5;color:#6b7280;white-space:nowrap}
+  .card .chip.hot{background:#fdecec;color:#d64545}
+  .card .d{margin-top:7px;font-size:12px;color:#6b7280;line-height:1.55;padding-right:34px}
+  .card .d span{display:block}
+  .card .go{position:absolute;right:11px;bottom:10px;font-size:11px;color:#2f80ed;font-weight:600;opacity:0;transition:.15s}
+  .arrow{text-align:center;color:#c3c9d4;font-size:17px;line-height:1;height:22px}
+  .arrow::before{content:"\2193"}
+  .c1{background:#6d5ce7}.b1{border-left-color:#6d5ce7}
+  .c2{background:#2f80ed}.b2{border-left-color:#2f80ed}
+  .c3{background:#f2994a}.b3{border-left-color:#f2994a}
+  .c4{background:#27ae60}.b4{border-left-color:#27ae60}
+  .c5{background:#eb5757}.b5{border-left-color:#eb5757}
+  .c6{background:#17a2b8}.b6{border-left-color:#17a2b8}
+  .c7{background:#9b51e0}.b7{border-left-color:#9b51e0}
+  .legend{display:flex;gap:22px;margin-top:16px;padding-top:12px;border-top:1px dashed #e6e9ee;flex-wrap:wrap}
+  .legend .li{display:flex;align-items:center;gap:7px;font-size:12px;color:#6b7280}
+  .legend .sq{width:12px;height:12px;border-radius:3px}
+  .note{margin-top:10px;font-size:11.5px;color:#98a0ac}
+  .note b{color:#d64545}
+
+  /* ---------- detail ---------- */
+  #view-detail{padding:0 0 60px}
+  .detail-top{position:sticky;top:58px;z-index:50;display:flex;align-items:center;gap:14px;height:48px;padding:0 22px;
+    background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid #e6e9ee}
+  .ghost{border:1px solid #e2e6ee;border-radius:9px;height:30px;padding:0 12px;font-size:12.5px;font-weight:600;color:#4b5563;background:#fff;transition:.15s}
+  .ghost:hover{border-color:#9dbdf3;color:#2f80ed;background:#f6f9ff}
+  .crumbs{font-size:12.5px;color:#8a93a0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .crumbs b{color:#3c4350;font-weight:700}
+  .crumbs .sep{color:#c6ccd6}
+  .pager{margin-left:auto;display:flex;gap:8px}
+  .detail-body{display:flex;align-items:flex-start;gap:22px;max-width:1500px;margin:0 auto;padding:22px 22px 0}
+  .side{flex:0 0 248px;position:sticky;top:124px;max-height:calc(100vh - 140px);overflow:auto;padding-right:4px}
+  .side-block{background:#fff;border:1px solid #e6e9ee;border-radius:12px;padding:12px;margin-bottom:14px}
+  .side-h{font-size:11px;font-weight:800;color:#98a1ae;letter-spacing:.6px;margin:2px 0 9px 4px}
+  .side nav a{display:block;font-size:12.5px;color:#5b6472;padding:6px 9px;border-radius:8px;line-height:1.35}
+  .side nav a:hover{background:#f3f6fb;color:#2f80ed}
+  .side nav a.on{background:#eaf1fd;color:#2f80ed;font-weight:700}
+  .side .dgroup{margin-top:7px}
+  .side .dgroup:first-child{margin-top:0}
+  .side .dgl{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;color:#8a93a0;padding:5px 9px 3px}
+  .side .dgl i{width:8px;height:8px;border-radius:2px;display:inline-block}
+  .content{flex:1;min-width:0}
+  .dhead{position:relative;border-radius:16px;padding:24px 26px 22px;color:#fff;overflow:hidden;
+    background:linear-gradient(135deg,var(--c),var(--c2))}
+  .dhead::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.10)}
+  .dhead .dcode{font-size:12px;font-weight:800;letter-spacing:1px;opacity:.9}
+  .dhead h1{font-size:27px;font-weight:800;margin-top:6px;letter-spacing:.3px}
+  .dhead .dliner{margin-top:10px;font-size:13.5px;line-height:1.75;opacity:.95;max-width:920px}
+  .dchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative;z-index:1}
+  .dchips .k{font-size:11.5px;font-weight:600;background:rgba(255,255,255,.20);border:1px solid rgba(255,255,255,.30);border-radius:9px;padding:3px 10px}
+  .block{margin-top:22px}
+  .block-h{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800;margin-bottom:11px}
+  .block-h .bcode{width:24px;height:24px;border-radius:7px;background:#1f2430;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+  .block-h .sub{font-size:11.5px;color:#98a1ae;font-weight:600}
+  .pcard{background:#fff;border:1px solid #e6e9ee;border-radius:12px;padding:16px 18px;margin-bottom:12px}
+  .pcard h3{font-size:13.5px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .pcard h3::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--c,#2f80ed)}
+  .pcard p{font-size:13px;line-height:1.85;color:#4b5563}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:1180px){.grid2{grid-template-columns:1fr}}
+  .threats{list-style:none;display:grid;gap:8px}
+  .threats li{position:relative;padding-left:16px;font-size:13px;line-height:1.7;color:#4b5563}
+  .threats li::before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--c,#eb5757)}
+  .callout{border-radius:12px;padding:13px 16px;font-size:13px;line-height:1.8;display:flex;gap:11px;align-items:flex-start}
+  .callout .badge{flex:0 0 auto;font-size:11px;font-weight:800;border-radius:7px;padding:3px 9px}
+  .callout.warn{background:#fdf3f3;border:1px solid #f7d9d9;color:#8a3b3b}
+  .callout.warn .badge{background:#eb5757;color:#fff}
+  .goals{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:1180px){.goals{grid-template-columns:1fr}}
+  .goal{display:flex;align-items:flex-start;gap:10px;background:#fff;border:1px solid #e6e9ee;border-radius:10px;padding:10px 13px}
+  .goal .num{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--c,#2f80ed);color:#fff;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .goal .gbody{min-width:0}
+  .goal .gt{font-size:12.5px;font-weight:600;line-height:1.5}
+  .goal .gk{display:inline-block;margin-top:5px;font-size:11px;color:#6b7280;background:#f2f5f9;border-radius:6px;padding:2px 8px}
+  table.tb{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e6e9ee;border-radius:12px;overflow:hidden}
+  table.tb th{background:#f7f9fc;font-size:12px;font-weight:800;color:#5b6472;text-align:left;padding:10px 14px;border-bottom:1px solid #eceff4;white-space:nowrap}
+  table.tb td{font-size:12.5px;line-height:1.7;color:#4b5563;padding:11px 14px;border-bottom:1px solid #f1f3f7;vertical-align:top}
+  table.tb tr:last-child td{border-bottom:none}
+  .prio{font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 7px;white-space:nowrap}
+  .p0{background:#fdecec;color:#d64545}.p1{background:#fdf3e6;color:#c07a1e}.p2{background:#eef2f7;color:#6b7280}
+  .tl{display:flex;gap:0;overflow-x:auto;padding:4px 2px 8px}
+  .tl .step{flex:1;min-width:170px;position:relative;padding:0 12px}
+  .tl .step::before{content:"";position:absolute;top:13px;left:0;right:0;height:2px;background:#e6e9ee}
+  .tl .step:first-child::before{left:50%}
+  .tl .step:last-child::before{right:50%}
+  .tl .dot{position:relative;width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--c,#2f80ed);color:var(--c,#2f80ed);
+    font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+  .tl .st{font-size:12.5px;font-weight:800;text-align:center;margin-bottom:5px}
+  .tl .sd{font-size:11.5px;line-height:1.6;color:#6b7280;text-align:center}
+  .pits{display:grid;gap:10px}
+  .pit{display:flex;gap:11px;background:#fffdf7;border:1px solid #f4ecd8;border-radius:11px;padding:12px 15px}
+  .pit .w{flex:0 0 auto;width:18px;height:18px;border-radius:6px;background:#f0b429;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .pit .pt{font-size:12.5px;line-height:1.75;color:#5b521f}
+  .steps{counter-reset:s;list-style:none;display:grid;gap:9px}
+  .steps li{position:relative;padding-left:34px;font-size:13px;line-height:1.75;color:#4b5563}
+  .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;
+    background:#eef3fc;color:#2f80ed;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .kpis{display:flex;flex-wrap:wrap;gap:9px}
+  .kpi{font-size:12px;font-weight:600;color:#0f6b4f;background:#eaf7f1;border:1px solid #d3ecdf;border-radius:9px;padding:5px 11px}
+  .kpi.gray{color:#5b6472;background:#f2f5f9;border-color:#e6e9ee}
+  .related{display:flex;flex-wrap:wrap;gap:9px}
+  .rel{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;background:#fff;border:1px solid #e2e6ee;border-radius:10px;padding:7px 13px;transition:.15s;cursor:pointer}
+  .rel:hover{border-color:#9dbdf3;color:#2f80ed;transform:translateY(-1px);box-shadow:0 6px 16px rgba(16,24,40,.10)}
+  .rel i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .rel .arrowr{color:#b7c0cc;font-weight:400}
+  .endnote{margin-top:26px;padding-top:16px;border-top:1px dashed #e6e9ee;font-size:11.5px;color:#98a0ac;line-height:1.8}
+
+  @media print{
+    #topbar,.side,.pager,.detail-top .ghost{display:none!important}
+    body{background:#fff}
+    .view{padding:0}
+    #view-detail{display:block!important}
+    .dhead{color:#111;background:#fff;border:2px solid #d8dce3}
+    .dhead .dliner,.dhead .dcode{color:#444}
+    .dchips .k{color:#333;border-color:#ccc;background:#f4f4f4}
+  }
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">
+    <span class="logo"></span>
+    <span class="bt">制造业数智化安全体系</span>
+    <span class="bv">交互版 v1.0</span>
+  </div>
+  <div class="searchwrap">
+    <span class="sicon"></span>
+    <input id="q" placeholder="搜索安全域 / 功能 / 关键词…" autocomplete="off">
+    <div id="results" class="results" hidden></div>
+  </div>
+</header>
+
+<main>
+  <section id="view-overview" class="view">
+    <div class="ovhead">
+      <div>
+        <h1>制造业数智化安全体系架构总览</h1>
+        <div class="sub">五层纵深 · 14 安全域 · AI 安全专项（攻守两面）　|　合规基线：<b>等保 2.0 三级 · 数据安全法/个保法 · IATF 16949 / TISAX · 上市内控</b></div>
+      </div>
+      <div class="tip">点击任意卡片查看该安全域详细说明</div>
+    </div>
+    <div id="ovBody"></div>
+    <div class="legend">
+      <div class="li"><span class="sq c1"></span>治理层</div>
+      <div class="li"><span class="sq c2"></span>物理与园区层</div>
+      <div class="li"><span class="sq c3"></span>网络与边界层</div>
+      <div class="li"><span class="sq c4"></span>终端与主机层</div>
+      <div class="li"><span class="sq c5"></span>数据与应用层</div>
+      <div class="li"><span class="sq c6"></span>运营与应急层</div>
+      <div class="li"><span class="sq c7"></span>AI 安全专项</div>
+    </div>
+    <div class="note">注：<b>域 6（WAF/API，ERP/OA 入口）与 域 13（支付安全/银企直联）是 2026 年金融 AI 攻击的主战场</b>，对应 IPDRR 矩阵「识别/恢复」短板与 AI 攻击对抗专项。</div>
+  </section>
+
+  <section id="view-detail" class="view" hidden>
+    <div class="detail-top">
+      <button class="ghost" id="btnBack">← 返回总览</button>
+      <div class="crumbs" id="crumbs"></div>
+      <div class="pager">
+        <button class="ghost" id="btnPrev">‹ 上一域</button>
+        <button class="ghost" id="btnNext">下一域 ›</button>
+      </div>
+    </div>
+    <div class="detail-body">
+      <aside class="side">
+        <div class="side-block">
+          <div class="side-h">本页导航</div>
+          <nav id="anchors"></nav>
+        </div>
+        <div class="side-block">
+          <div class="side-h">全部安全域</div>
+          <nav id="domainTree"></nav>
+        </div>
+      </aside>
+      <div class="content" id="content"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = [{"id":"g1","code":"G1","name":"安全组织与权责","layer":"L1","color":"#6d5ce7","oneLiner":"从零建立「决策—管理—执行」三级安全组织，以 RACI 明确权责、以「三权分立」相互制衡，把安全从「无人负责」变为「层层有人担」。","positioning":"安全组织与权责是治理层的基石。通过决策层（网络安全与数据安全委员会）、管理层（信息安全部）、执行层（业务线安全联络员 + 7×24 安全运营值班）三级架构，明确谁负责、谁批准、谁咨询、谁知会；并以系统管理员（管资源）、安全管理员（管策略）、审计员（管监督）的「三权分立」防止一人独揽权限造成内部作案，满足等保管理要求与上市内控。","threats":["无人负责：安全职责悬空，事故发生时互相推诿","越权专权：一人同时掌握系统、策略与审计权限，内部作案难以制衡与发现","制度空转：组织形同虚设，策略无人执行、无人监督","对外失衡：监管/客户/资本问询时找不到明确的责任主体"],"failureMode":"若无本域防护，安全体系将陷入「无人负责、制度空转、合规突击应付」的治理失败模式；权限集中于个人则越权与内部作案无法被制衡，等保管理要求与上市内控职责分离均无法达标。","assets":["三级安全组织架构","RACI 责任矩阵","系统/安全/审计三权分立角色","7×24 安全运营值班","安全战略与预算授权","供应商安全准入职责"],"priority":"P0","maturity":"一期优先落地","tags":["三级组织","RACI","三权分立","安全委员会","7×24 运营"],"goals":[{"t":"让安全可管","kpi":"关键安全职责 100% 落到具体岗位与责任人"},{"t":"让权责可制衡","kpi":"系统/安全/审计三权 100% 分设、无单点兼任"},{"t":"让运营可持续","kpi":"7×24 告警值班覆盖率 100%，重大事件有人指挥"},{"t":"让对外可交代","kpi":"监管/客户/资本问询均对应明确责任主体"}],"functions":[{"name":"决策层：安全委员会","desc":"由 CTO/CIO 牵头，纳入法务、人力、研发、生产、财务、供应链代表；批准安全战略与预算、裁决重大风险、对外（监管/客户/资本）负责","prio":"P0"},{"name":"管理层：信息安全部","desc":"负责制度编写、合规运营、安全架构、事件指挥与供应商安全准入","prio":"P0"},{"name":"执行层：安全联络员","desc":"各业务线安全联络员承担日常巡检、告警处置、工单闭环、演练执行","prio":"P1"},{"name":"7×24 安全运营值班","desc":"全天候监控与一线响应，是事件第一时间被接住的保障","prio":"P0"},{"name":"RACI 权责矩阵","desc":"为每项安全活动定义负责/批准/咨询/知会角色，消除职责模糊","prio":"P1"},{"name":"三权分立机制","desc":"系统管理员、安全管理员、审计员分设制衡，任一角色不得同时持有另两者权限","prio":"P0"}],"stack":[{"scenario":"决策与治理","choice":"高层安全委员会 + 战略与预算审批机制","products":"网络安全与数据安全委员会"},{"scenario":"组织架构","choice":"三级组织 + RACI 责任矩阵","products":"决策层/管理层/执行层三级架构"},{"scenario":"权限制衡","choice":"系统/安全/审计三权分立","products":"角色分设 + 账号权限治理"},{"scenario":"运营值守","choice":"7×24 安全运营值班 + 工单闭环","products":"值班 SOP + 告警处置流程"}],"roadmap":[{"phase":"1","title":"搭班子","desc":"成立网络安全与数据安全委员会，任命信息安全部负责人，明确三级组织框架"},{"phase":"2","title":"定职责","desc":"编制 RACI 责任矩阵，落地三权分立角色与账号权限治理"},{"phase":"3","title":"建值班","desc":"组建 7×24 安全运营值班，建立告警到工单的处置闭环"},{"phase":"4","title":"常态运行","desc":"把安全职责与绩效、预算挂钩，形成权责对等的可持续治理"}],"pitfalls":["把安全当成「IT 部门自己的事」，业务线不参与，制度落地无人执行","三权分立流于形式，同一人仍可代管多个角色账号，内部作案风险不降反升","只设岗位不配预算与授权，安全委员会沦为「橡皮图章」","缺少对外（监管/客户/资本）的责任接口，被问询时无人担责"],"methodSteps":["成立由 CTO/CIO 牵头的网络安全与数据安全委员会，跨部门纳入法务、人力、研发、生产、财务、供应链代表","按「决策—管理—执行」三级明确各层职责与汇报关系","用 RACI 为每项安全活动定义负责、批准、咨询、知会角色","强制三权分立：系统管理员、安全管理员、审计员分设，任一角色不得兼任另两者权限","组建 7×24 安全运营值班，建立告警到工单的闭环","把安全职责与绩效、预算挂钩，确保组织可持续运转"],"kpis":["关键安全职责岗位覆盖率 100%","三权分立执行率 100%（无单点兼任）","7×24 告警值班覆盖率 100%","重大安全事件指挥到位时效 ≤15 分钟","安全预算审批与到位周期"],"compliance":[{"std":"等保 2.0 三级","item":"安全管理机构、人员安全与三权分立要求"},{"std":"上市内控","item":"职责分离、权限治理、重大事项决策留痕"},{"std":"IATF 16949 CSR / TISAX","item":"客户审计的组织对接与责任落实"}],"related":[{"id":"g2"},{"id":"g3"},{"id":"d10"},{"id":"d16"}]},{"id":"g2","code":"G2","name":"制度体系","layer":"L1","color":"#6d5ce7","oneLiner":"以「方针—办法—规程—记录」四层构建制度体系，确保制度有依据、执行有规程、过程有记录，并与客户特定要求（CSR）对齐。","positioning":"制度体系是治理层把安全要求「写下来、可执行、可追溯」的载体：方针定方向、办法定规则、规程定步骤、记录留证据。所有制度须与主机厂等客户特定要求（CSR）对齐，覆盖产品安全、变更管理、应急计划等条款，使制度既不悬空也不与业务两张皮。","threats":["制度缺失或空转：有系统无规矩，策略无法落地","无规程：员工知道「不能做」却不知「怎么做」，执行全凭个人习惯","无记录：出事没有证据，既无法追责也无法对外举证","与 CSR 脱节：主机厂审计时因客户特定要求未落实而不通过"],"failureMode":"若无本域防护，安全要求无法固化与传递，制度沦为摆设；缺规程导致执行随意、缺记录导致事后无法追溯，IATF 16949 CSR 客户审计与上市内控均无法通过。","assets":["《网络安全与数据安全方针》","《数据分类分级管理规范》","《核心工艺防泄密管理规定》","《供应商与外包安全管理规定》","《远程办公与移动接入管理规定》","审批单/操作日志/演练报告/审计台账"],"priority":"P0","maturity":"一期同步建立","tags":["四层制度","方针办法规程记录","CSR 对齐","可追溯","供应商管理"],"goals":[{"t":"制度有依据","kpi":"方针覆盖全部安全域，无制度空白"},{"t":"执行有规程","kpi":"所有高风险动作均有可操作规程"},{"t":"过程有记录","kpi":"审批、操作、演练 100% 留痕可追溯"},{"t":"与 CSR 对齐","kpi":"客户特定安全要求逐项落到制度与记录"}],"functions":[{"name":"方针层","desc":"定方向、定原则，如《网络安全与数据安全方针》","prio":"P0"},{"name":"办法层","desc":"定规则、定权责，如数据分类分级、核心工艺防泄密、供应商与外包、远程办公与移动接入等管理规定","prio":"P0"},{"name":"规程层","desc":"定动作、定步骤，如 DLP 外发审批、应急响应、离职权限回收规程","prio":"P0"},{"name":"记录层","desc":"留证据、可追溯，如审批单、操作日志、演练报告、审计台账","prio":"P1"},{"name":"CSR 对齐","desc":"把主机厂产品安全、变更管理、应急计划等客户特定要求纳入制度文本","prio":"P1"}],"stack":[{"scenario":"制度架构","choice":"方针—办法—规程—记录四层文件体系","products":"制度框架与文件模板"},{"scenario":"制度载体","choice":"受控文档管理与版本控制","products":"文档管理系统 + 审批流"},{"scenario":"合规对齐","choice":"CSR 条款逐项映射到制度","products":"CSR 对照表 / 合规台账"},{"scenario":"记录留存","choice":"过程记录电子化、可检索","products":"审批单、日志、台账系统"}],"roadmap":[{"phase":"1","title":"立方针","desc":"发布《网络安全与数据安全方针》，统一方向与原则"},{"phase":"2","title":"定办法","desc":"编制分类分级、核心工艺防泄密、供应商、远程接入等管理办法"},{"phase":"3","title":"写规程","desc":"落地外发审批、应急响应、离职权限回收等操作规程"},{"phase":"4","title":"对齐与留痕","desc":"逐项对齐 CSR，固化记录与审计台账，进入常态维护"}],"pitfalls":["只写制度不做规程，员工知道「不能做」却不知「怎么做」，制度无法执行","制度与业务两张皮，未嵌入 ERP/OA/研发流程，落地全靠自觉","忽视客户特定要求（CSR），主机厂审计时才临时补材料","记录散落在个人手里，无法形成可检索、可举证的台账"],"methodSteps":["先立方针：统一安全与数据保护的方向与原则","再定办法：按业务域制定数据分类分级、核心工艺防泄密、供应商与外包、远程办公等管理规定","落到规程：把 DLP 外发审批、应急响应、离职权限回收等高风险动作写成可操作步骤","固化记录：把审批单、操作日志、演练报告、审计台账电子化","对齐 CSR：把主机厂产品安全、变更管理、应急计划条款映射到制度文本","定期评审：随合规与业务变化更新制度，避免「一版用到底」"],"kpis":["方针/办法/规程/记录四层完备率 100%","高风险动作规程覆盖率 100%","过程记录留痕率 100%","CSR 条款制度落地率 100%","制度年度评审更新率"],"compliance":[{"std":"等保 2.0 三级","item":"安全管理制度、人员与运维管理要求"},{"std":"IATF 16949 CSR / TISAX","item":"产品安全、变更管理、应急计划等客户特定要求"},{"std":"《数据安全法》","item":"数据安全管理制度的建立与落实"}],"related":[{"id":"g1"},{"id":"g3"},{"id":"d12"},{"id":"x-people"},{"id":"ai1"}]},{"id":"g3","code":"G3","name":"合规举证与审计留痕","layer":"L1","color":"#6d5ce7","oneLiner":"把合规从「突击达标」变为「常态运营」，以日志不可篡改、特权操作录屏、关键动作可溯源三大底座，形成可对外举证的合规证据链。","positioning":"合规举证与审计留痕是治理层对外「自证清白」的出口。通过等保闭环、数据安全工作流、漏洞 48 小时闭环、安全左移、供应链安全与数据出境评估，把等保 2.0 三级、《数据安全法》《个人信息保护法》、IATF 16949 CSR/TISAX 与上市内控逐项对齐，形成可举证、可追溯、可审计的证据链。","threats":["合规突击应付：临测评才补材料，漏洞与整改无人跟踪","漏洞闭环失控：高危漏洞超期未修，暴露窗口被 AI 自动化攻击利用","供应链与数据出境风险：供应商安全无准入，跨境协作未做评估","留痕失效：日志可篡改、特权操作无录像、关键动作无法溯源，事后无法举证与取证"],"failureMode":"若无本域防护，合规将停留在「文件厚度」而非「可举证能力」；日志可篡改、特权操作无痕会导致事件无法取证与定责，漏洞超期闭环会让 48 小时要求失守，主机厂审计与上市信息披露均无法通过。","assets":["等保测评与定级备案台账","重要数据目录与分类分级台账","漏洞闭环台账","数据出境评估报告","供应商安全准入协议","不可篡改日志存证","特权操作录屏","水印溯源记录"],"priority":"P0","maturity":"一期同步建立","tags":["等保闭环","48小时漏洞闭环","安全左移","供应链安全","日志不可篡改","审计留痕"],"goals":[{"t":"合规内嵌常态运营","kpi":"等保/数据安全要求 100% 纳入年度计划，非临时突击"},{"t":"漏洞快速闭环","kpi":"CNVD 高危漏洞 48 小时内闭环"},{"t":"审计可举证","kpi":"日志不可篡改、特权操作 100% 录像、关键动作可溯源"},{"t":"对齐四类合规基线","kpi":"等保、数据安全法、CSR/TISAX、上市内控逐项有承接与证据"}],"functions":[{"name":"等保闭环","desc":"定级备案 → 差距分析 → 整改 → 测评 → 监督检查，纳入年度计划而非临时突击","prio":"P0"},{"name":"数据安全工作流","desc":"分类分级 → 重要数据目录 → 出境评估（如有） → 台账归档","prio":"P0"},{"name":"漏洞闭环","desc":"建立「发现 → 定级 → 修复 → 复测 → 归档」台账，CNVD 高危漏洞 48 小时内闭环","prio":"P0"},{"name":"安全左移","desc":"在 DevOps 流水线前置代码扫描、依赖检查、镜像扫描等安全门禁，把漏洞挡在投产前","prio":"P1"},{"name":"供应链与数据出境","desc":"对供应商实施安全准入与协议约束；跨境协作完成出境评估与合规路径","prio":"P1"},{"name":"审计留痕底座","desc":"日志不可篡改（WORM/区块链存证）、特权操作全录像（PAM/堡垒机）、水印溯源三位一体","prio":"P0"}],"stack":[{"scenario":"合规管理","choice":"合规台账 + 等保闭环工作流","products":"合规管理平台 / 等保台账"},{"scenario":"日志存证","choice":"日志不可篡改","products":"WORM / 区块链存证"},{"scenario":"特权审计","choice":"特权操作全录屏","products":"PAM / 堡垒机"},{"scenario":"动作溯源","choice":"水印 + DLP 事件 + 身份关联","products":"水印溯源 + 身份平台"},{"scenario":"安全左移","choice":"DevOps 流水线前置安全门禁","products":"代码扫描 / 依赖检查 / 镜像扫描"}],"roadmap":[{"phase":"1","title":"建台账","desc":"建立等保闭环、数据安全、漏洞、供应商与出境评估台账"},{"phase":"2","title":"补闭环","desc":"跑通漏洞 48 小时闭环与等保「整改—测评」流程"},{"phase":"3","title":"做左移","desc":"把安全门禁前置到 DevOps 流水线，漏洞挡在投产前"},{"phase":"4","title":"强留痕","desc":"落地日志不可篡改、特权录屏与溯源，形成可对外举证的证据链"}],"pitfalls":["把合规当「一次性达标」，测评后即放松，漏洞与整改台账长期不更新","日志只求「有」不防篡改，出事后无法作为有效证据","特权操作无录屏、动作无溯源，事件定责时缺关键证据","供应链安全与数据出境评估被忽视，等保新规与跨境合规双失守"],"methodSteps":["把等保与数据安全要求嵌入日常流程，纳入年度计划而非临时突击","建立「发现 → 定级 → 修复 → 复测 → 归档」漏洞台账，CNVD 高危漏洞 48 小时内闭环","在 DevOps 流水线前置代码扫描、依赖与镜像检查，实现安全左移","对供应商实施安全准入与协议约束，跨境场景完成数据出境评估","以日志不可篡改、特权操作录屏、水印溯源三大底座固化审计证据","定期以实战演练与审计复盘验证证据链的有效性"],"kpis":["CNVD 高危漏洞 48 小时闭环率 100%","日志留存 ≥12 个月且不可篡改","特权操作录屏覆盖率 100%","合规证据链完备率 100%","供应链安全准入覆盖率"],"compliance":[{"std":"等保 2.0 三级","item":"定级备案、测评报告、日志 12 个月、国密加密、异地备份、半年演练、48 小时漏洞闭环"},{"std":"《数据安全法》/《个人信息保护法》","item":"分类分级台账、重要数据目录、出境评估、个人信息脱敏与单独告知"},{"std":"IATF 16949 CSR / TISAX","item":"客户特定安全要求落实记录、产品安全管控、变更与应急计划"},{"std":"上市内控","item":"三权分立记录、特权操作录屏、日志防篡改、事件披露、资金审批留痕"}],"related":[{"id":"g1"},{"id":"g2"},{"id":"d14"},{"id":"d10"},{"id":"d13"}]},{"id":"d1","code":"域 1","name":"园区安防","layer":"L2","color":"#2f80ed","oneLiner":"以「周界—出入口—楼宇—重点区域」四道防线阻断「人把东西带出去」，技术栈向 AI 视觉化演进，并把视频/门禁（含人脸）数据纳入敏感数据合规管控。","positioning":"园区安防是物理与园区层的门面防线，围绕周界、出入口、楼宇与重点区域构建四道防线，技术栈从传统监控向 AI 视觉化演进。它既承担人员与资产的进出管控、入侵报警与应急联动，也产生含人脸等个人信息的高敏数据（视频、门禁记录），需同步纳入数据安全与个保法管控，并与内部网络、数据域联动形成闭环。","threats":["U 盘拷走图纸、离职前批量打印、手机拍照等「人带出去」行为的第一现场在物理空间","外部人员借访客、外包、快递等「物理侧门」混入园区，作为进入内网的跳板","周界入侵、破坏、闯闸等实体安全事件未被及时发现与联动处置","视频与门禁数据（含人脸生物信息）泄露、被篡改或超期留存，触发个保法合规风险"],"failureMode":"若无本域防护，园区成为「人能自由进、东西能自由出」的开放空间；核心工艺可在一次 U 盘拷贝、一次手机拍照中流失，攻击者也可借访客与外包侧门进入内网。同时视频/门禁数据缺乏管控会构成个人信息泄露与合规隐患。","assets":["视频监控录像（含人脸）","门禁记录与进出时间","访客与车辆轨迹","周界与入侵报警事件","巡更与应急记录"],"priority":"P1","maturity":"一期基础建设","tags":["四道防线","AI 视觉","视频监控","门禁联动","个人信息保护"],"goals":[{"t":"构建周界到重点区域四道防线","kpi":"园区关键区域监控无死角覆盖，报警联动响应及时"},{"t":"进出可控、行为可溯","kpi":"人员/车辆进出 100% 记录留痕，异常可回溯"},{"t":"视频门禁数据合规","kpi":"人脸等个人信息单独告知并合规留存，防泄露防篡改"},{"t":"与数据域联动一条链","kpi":"门禁事件与 DLP/异常导出事件可关联追溯"}],"functions":[{"name":"视频监控与 AI 行为分析","desc":"高清实时监控与无死角覆盖，AI 识别着装、电子围栏、危险源/危险行为并推送违规消息","prio":"P0"},{"name":"门禁管理","desc":"刷卡/人脸/闸机多因子，与监控联动留痕，记录人脸与进出时间","prio":"P0"},{"name":"入侵报警","desc":"红外/激光周界探测、门窗磁感应，报警联动录像抓拍与声光告警","prio":"P0"},{"name":"访客与车辆管理","desc":"实名预约、临时授权、轨迹追踪、被访人确认，车牌识别","prio":"P1"},{"name":"巡更与应急指挥","desc":"电子巡更路线、应急预案联动、应急指挥大屏","prio":"P1"},{"name":"视频门禁数据安全","desc":"视频与门禁数据按敏感数据管控——防泄露、防篡改、留存期限合规，人脸信息单独告知与保护","prio":"P0"}],"stack":[{"scenario":"视频监控","choice":"高清覆盖 + AI 行为分析","products":"海康威视、大华、华为好望、宇视"},{"scenario":"门禁管理","choice":"人脸/刷卡/闸机多因子 + 监控联动留痕","products":"人脸识别门禁、统一身份平台"},{"scenario":"入侵报警","choice":"周界探测 + 报警联动录像抓拍","products":"周界报警主机、声光联动"},{"scenario":"访客与车辆","choice":"实名预约 + 车牌识别","products":"访客实名系统、车牌识别"},{"scenario":"巡更与应急","choice":"电子巡更 + 应急指挥平台","products":"电子巡更系统、应急指挥平台"}],"roadmap":[{"phase":"1","title":"基础覆盖","desc":"视频监控无死角覆盖、门禁与入侵报警上线，建立基本进出管控"},{"phase":"2","title":"AI 视觉升级","desc":"引入 AI 行为分析与电子围栏，违规行为实时识别与推送"},{"phase":"3","title":"数据合规与联动","desc":"视频/门禁数据纳入敏感数据管控，打通门禁事件与 DLP 事件"},{"phase":"4","title":"应急联动","desc":"电子巡更、应急指挥大屏与园区应急预案联动常态化"}],"pitfalls":["把园区安防当「行政后勤」而非安全域，忽视它往往是核心工艺泄密的第一现场","只建设施不做数据管控，视频/门禁（含人脸）数据泄露、被篡改或超期留存引发个保法风险","门禁、监控、DLP 各自为政、数据不通，物理防线形同摆设，无法把「人—物—网—数据」串成一条链","只防外人进入，忽视访客、外包、快递等「物理侧门」成为攻击者进入内网的跳板"],"methodSteps":["按「周界—出入口—楼宇—重点区域」四道防线分层规划，逐层设防","门禁与监控联动留痕，记录人脸与进出时间，做到进出可控、行为可溯","视频与门禁数据纳入敏感数据管控，人脸等个人信息单独告知并合规留存","打通门禁事件与 DLP 事件，实现「谁在何时进入哪个区、当天导出了什么」的联动追溯","与内部网络物理隔离策略配合，涉密区网络与互联网隔离"],"kpis":["关键区域监控覆盖率 100%","人员/车辆进出记录留痕率 100%","报警联动响应及时率","视频门禁数据合规留存率 100%","门禁-DLP 事件关联可追溯率"],"compliance":[{"std":"《个人信息保护法》","item":"视频/人脸等个人信息单独告知、最小必要采集与留存期限合规"},{"std":"等保 2.0 三级","item":"安全区域边界防护、物理环境安全、审计留痕"},{"std":"《数据安全法》","item":"视频与门禁数据分类分级与全生命周期管控"},{"std":"上市内控","item":"园区事件与进出记录可追溯、可举证"}],"related":[{"id":"d2"},{"id":"d12"},{"id":"g1"},{"id":"g2"},{"id":"d14"}]},{"id":"d2","code":"域 2","name":"研发机密物理安全","layer":"L2","color":"#2f80ed","oneLiner":"针对「人带出去」与「拍下来」两类风险，以「涉密区分级 + 技术阻断 + 流程留痕」组合防护，并与数据域联动把「人—物—网—数据」串成一条链。","positioning":"研发机密物理安全是物理层的核心防御，直击研发机密从物理空间流失的高发场景。它以涉密区分级为核心，叠加防拍照/防录音、屏幕防拍水印、介质管控与纸质实物管控，并通过门禁事件与 DLP、打印、截屏留痕的打通，与数据域（核心工艺防泄密、文件安全、人员流动防泄密）双向联动，形成可追溯的闭环。","threats":["手机拍照/录音把屏幕与图纸内容带出，未布水印时无法定位泄露者","U 盘拷贝：研发/工艺电脑若无只读限制，可任意拷出图纸与工艺文件","涉密纸质文档被私自带出或未登记借阅，碎纸销毁不规范","样件与工装被夹带离场，离场检查缺失","门禁与 DLP 事件割裂，物理进入与数据导出无法关联追溯"],"failureMode":"若无本域防护，研发机密区域形同虚设——一张手机照片、一次 U 盘拷贝即可带走核心工艺；涉密纸质与样件失控则连留痕都无从查起，事后无法定位「谁、何时、以何种方式」泄露。","assets":["核心工艺区涉密区域","屏幕与图纸内容","U 盘与移动介质","涉密纸质文档","样件与工装实物"],"priority":"P0","maturity":"一期优先落地","tags":["涉密分区","防拍照","屏幕水印","U 盘分档","纸质管控"],"goals":[{"t":"按密级分区分域管控","kpi":"核心工艺区独立门禁、双人双锁、无手机区 100% 落地"},{"t":"阻断「拍下来」","kpi":"核心区防拍照/信号屏蔽与检测覆盖，屏幕水印可定位拍摄者与时间"},{"t":"阻断「拷出去」","kpi":"研发/工艺电脑 U 盘只读，插拔与拷贝全程记录"},{"t":"纸质与实物可控","kpi":"涉密文档编号借阅登记、碎纸销毁，样件工装出入库登记全覆盖"}],"functions":[{"name":"涉密区分级","desc":"研发中心按普通区/受控区/核心区划分，核心工艺区设独立门禁、双人双锁、无手机区","prio":"P0"},{"name":"防拍照与防录音","desc":"核心区部署手机信号屏蔽/侦测、防拍照贴膜、隐蔽摄像头检测，重要工位防窥","prio":"P0"},{"name":"屏幕防拍水印","desc":"屏幕防拍水印，泄露后可定位拍摄者与时间","prio":"P0"},{"name":"介质管控","desc":"U 盘按岗位分档，研发/工艺电脑设为只读（能进不能出），车间调试电脑按需授权，外来 U 盘插上直连拦截，插拔与拷贝全程记录","prio":"P0"},{"name":"纸质与实物管控","desc":"涉密纸质文档编号、借阅登记、碎纸销毁；样件与工装出入库登记、离场检查","prio":"P1"},{"name":"与数据域联动","desc":"门禁事件与 DLP 事件打通、打印与截屏留痕，涉密区网络与互联网物理隔离","prio":"P0"}],"stack":[{"scenario":"防拍照/防录音","choice":"信号屏蔽侦测 + 防拍照贴膜 + 隐蔽摄像头检测","products":"手机信号屏蔽器、防拍照贴膜"},{"scenario":"屏幕水印","choice":"明暗水印 + 屏幕水印，可定位拍摄者与时间","products":"虹安、山丽"},{"scenario":"介质管控","choice":"U 盘按岗位分档 + 研发电脑只读 + 插拔记录","products":"终端管控 / DLP 外设管控"},{"scenario":"门禁与联动","choice":"涉密区独立门禁 + 门禁与 DLP 事件打通","products":"人脸识别门禁、统一身份平台"},{"scenario":"纸质与实物","choice":"涉密文档编号 + 碎纸销毁 + 出入库登记","products":"涉密文档与实物管理流程"}],"roadmap":[{"phase":"1","title":"涉密分区","desc":"完成研发中心按密级分区，核心工艺区设独立门禁、双人双锁、无手机区"},{"phase":"2","title":"技术阻断","desc":"部署防拍照贴膜、手机信号屏蔽/侦测、屏幕防拍水印"},{"phase":"3","title":"介质与纸质管控","desc":"U 盘分档只读、插拔记录；涉密纸质编号借阅与碎纸销毁、样件离场检查"},{"phase":"4","title":"数据域联动","desc":"门禁事件与 DLP 打通、打印与截屏留痕、涉密区网络与互联网物理隔离"}],"pitfalls":["把物理防护与数据防护割裂——门禁、DLP 各自为政，无法把「人—物—网—数据」串成一条链，防线成摆设","只堵 U 盘不控拍照，手机一拍即绕过所有介质管控，缺屏幕水印导致事后无法溯源","涉密纸质与样件无编号、无登记、无销毁留痕，实物泄密查无实据","涉密区网络未与互联网物理隔离，防拍照与网络管控出现缺口"],"methodSteps":["先分级：研发中心按普通区/受控区/核心区划分，核心区设置更高强度管控","技术阻断：防拍照/防录音 + 屏幕防拍水印 + 研发电脑 U 盘只读 + 外来介质直连拦截","流程留痕：涉密纸质编号借阅、碎纸销毁，样件工装出入库登记与离场检查","数据联动：门禁事件与 DLP 事件打通，打印与截屏留痕","网络隔离：涉密区网络与互联网物理隔离，形成「人—物—网—数据」一条链"],"kpis":["核心工艺区管控措施落地率 100%","U 盘只读策略覆盖率 100%","屏幕水印部署覆盖率 100%","涉密纸质文档借阅登记率 100%","门禁-DLP 事件关联可追溯率"],"compliance":[{"std":"IATF 16949 CSR / TISAX","item":"客户图纸与产品数据的物理保护、涉密区管理与保密要求"},{"std":"等保 2.0 三级","item":"物理环境安全、区域划分与访问控制、介质与设备管理"},{"std":"上市内控","item":"涉密区操作与实物出入可追溯、可举证"}],"related":[{"id":"d11"},{"id":"x-people"},{"id":"d12"},{"id":"g2"},{"id":"g1"}]},{"id":"d3","code":"域 3","name":"内外网隔离与分区","layer":"L3","color":"#f2994a","oneLiner":"以「分区、分域、纵深防御」把企业网络切成七块并差异化设防，让攻击者即便从外围侧门潜入，也无法一步横移到核心系统与资金主机。","positioning":"内外网隔离是网络与边界层的骨架，遵循「分区、分域、纵深防御」。把企业网络划分为互联网区、DMZ 区、办公网、研发网、生产/OT 网、数据中心区、运维管理区七个安全域，按业务重要性实施差异化隔离策略，核心是让研发、核心系统、资金系统等高价值区与高风险暴露面之间隔着必须逐跳验证的边界。IT/OT 融合下尤须做到隔离手段分级、工业协议深度防护，且 OT 侧以不影响生产为最高前提。","threats":["外围系统（ERP/OA）被攻破后，攻击者在内网横向移动到资金主机、图纸库等核心目标","研发网与办公网未有效隔离，图纸经办公网外发或出网，核心工艺失控","OT 网与 IT 网未隔离，恶意控制指令可直达工控系统导致产线停机","互联网暴露端口最小化不足，暴露面过大被 AI 自动扫描定位漏洞","运维区账号体系混用或直连核心系统，成为内部作案与横向移动的跳板"],"failureMode":"若分区沦为「逻辑上分了、策略上没管」，网络就变成攻击者进入后的「敞开高速公路」——2026 年金融攻击中，攻击者正是从企业侧 OA 横向移动到资金主机。没有分区与纵深，外围一次失陷即等于核心失守。","assets":["七类安全域（互联网区、DMZ 区、办公网、研发网、生产/OT 网、数据中心区、运维管理区）","防火墙/网闸/工业防火墙等隔离设备","网络分区策略与 ACL 规则库","工业协议（Modbus、Profinet、OPC UA）流量","DMZ 对外应用与代理"],"priority":"P0","maturity":"一期优先落地","tags":["分区隔离","纵深防御","IT/OT 隔离","工业防火墙","最小暴露"],"goals":[{"t":"把网络切成可信边界清晰的域","kpi":"七类安全域划分清晰、策略全覆盖"},{"t":"让高价值区与暴露面之间不可一跳直达","kpi":"核心系统/资金主机无边界直达路径"},{"t":"OT 侧隔离不影响生产","kpi":"工业隔离上线零产线停机"},{"t":"最小化互联网暴露面","kpi":"对外暴露端口按需最小化、无冗余开放"}],"functions":[{"name":"安全域划分与差异化策略","desc":"互联网/DMZ/办公/研发/OT/IDC/运维七区，按业务重要性实施逻辑隔离、单向导入或物理隔离","prio":"P0"},{"name":"隔离手段分级","desc":"物理隔离（涉密/核心工艺）→ 逻辑隔离（VLAN+ACL）→ 单向导入（网闸）→ 工业防火墙（协议级）","prio":"P0"},{"name":"工业协议防护","desc":"工业防火墙对 Modbus、Profinet、OPC UA 做深度解析与指令级白名单，阻断恶意控制指令下发","prio":"P0"},{"name":"OT 可用性保护","desc":"OT 侧防护以不影响生产为前提，避免激进补丁或扫描导致停机","prio":"P0"},{"name":"运维区独立访问","desc":"运维管理区独立账号体系、专线/跳板访问，禁止直连核心系统","prio":"P1"}],"stack":[{"scenario":"边界/分区防火墙","choice":"NGFW + IPS 承载域间策略与协议防护","products":"华为、深信服、天融信、山石"},{"scenario":"IT/OT 隔离","choice":"工业防火墙 + 网闸（单向导入）","products":"须支持 Modbus/Profinet/OPC UA 深度解析与指令白名单"},{"scenario":"暴露面收敛","choice":"互联网入口经 WAF/IPS 暴露、最小化开放端口","products":"对齐域 6 应用防护选型"}],"roadmap":[{"phase":"1","title":"域划分与台账","desc":"梳理业务与资产，明确七类安全域边界与承载，形成分区方案"},{"phase":"2","title":"核心区隔离先行","desc":"先隔离研发网、OT 网与数据中心区，收敛互联网暴露面"},{"phase":"3","title":"协议级防护","desc":"在生产/OT 网部署工业防火墙与网闸，实施协议深度解析与指令白名单"},{"phase":"4","title":"运营与收敛","desc":"持续审计域间策略，关闭冗余放通，配合微隔离收敛东西向"}],"pitfalls":["只做「逻辑上分区」而不落策略，内网仍可任意互访，等于没隔离","OT 侧照搬 IT 的激进补丁或扫描，导致产线停机，违背可用性优先原则","互联网暴露端口「历史遗留」越开越多，最小化开放沦为口号","隔离与零信任、微隔离各自为战，缺少统一的策略与身份联动"],"methodSteps":["先梳理业务与数据流向，再定安全域边界，避免「按子网划」而非「按风险划」","隔离分级递进：物理隔离→逻辑隔离→单向导入→工业防火墙，按数据密级与业务连续性选择","OT 侧「可用性优先」：任何防护动作先评估对生产的影响，遵循分区、分域、纵深防御","暴露面最小化：对外仅暴露必要端口与应用，经 WAF/IPS 防护","持续运营：定期审计域间策略与放通规则，配合零信任与微隔离动态收敛"],"kpis":["七类安全域划分与策略覆盖率 100%","核心系统/资金主机无边界直达路径","工业防火墙协议白名单覆盖率","OT 防护上线产线停机次数 0","互联网暴露端口最小化（无冗余开放）"],"compliance":[{"std":"等保 2.0 三级","item":"网络架构分区隔离、边界访问控制、最小化服务端口"},{"std":"工信部《工业控制系统网络安全防护指南》2024 版","item":"分区、分域、纵深防御与工业协议防护"},{"std":"上市内控","item":"核心系统网络路径可审计、运维访问可追溯"}],"related":[{"id":"d4"},{"id":"d5"},{"id":"d6"},{"id":"d7"}]},{"id":"d4","code":"域 4","name":"零信任接入（替代 VPN）","layer":"L3","color":"#f2994a","oneLiner":"以「先认证、后连接、资源永久隐身」替代「先连接、后认证」的传统 VPN，让研发外协、海外协作与混合办公在受控前提下接入，高敏资源始终不暴露于公网。","positioning":"零信任接入是网络与边界层应对远程办公与内外网访问的架构升级。传统 VPN 暴露内网端口、先连接后认证、抖动严重，已不适用研发外协与海外协作。本域迁移到 SDP/SASE 架构，以身份为唯一前提，打通 AD/HR/SSO 与设备指纹、实时行为分析，按身份、设备状态与行为风险动态授权，并对资金主机、图纸库等高敏资源实施持续验证。网络须同步改造，否则访问体验可能还不如 VPN。","threats":["传统 VPN 暴露内网端口，凭据泄露即可直连内网，成为横向移动入口","外协/海外人员接入缺少设备与身份校验，合法账号被滥用访问高敏资源","一次性放行后持续信任，账号失陷即长期潜伏，无法动态收敛","海外访问经多跳中转，延迟高、体验差，且可能引发数据本地化合规问题","没有统一身份源，授权策略无处落地，零信任形同虚设"],"failureMode":"若只买零信任客户端而不改造底层网络与身份体系，访问体验可能还不如 VPN，用户抵触甚至私搭通道；若对高敏资源一次性放行，一旦账号失陷攻击者即可持续驻留、直达资金主机，零信任沦为「换个名字的 VPN」。","assets":["远程/移动接入通道（SDP/SASE）","统一身份源（AD/HR/SSO/设备指纹）","高敏资源（资金主机、图纸库）访问策略","海外协作 PoP 节点","设备指纹与行为基线（UEBA）"],"priority":"P0","maturity":"一期优先落地","tags":["零信任","SDP","SASE","ZTNA","先认证后连接"],"goals":[{"t":"让资源对未认证者隐身","kpi":"内网端口不对公网暴露、资源默认不可见"},{"t":"以身份作为唯一访问前提","kpi":"接入 100% 经统一身份与设备校验"},{"t":"动态授权、持续验证","kpi":"高敏资源按身份/设备/行为动态授权"},{"t":"改善海外与移动体验","kpi":"海外经 PoP 直连、延迟显著低于传统 VPN"}],"functions":[{"name":"SDP 零信任接入","desc":"SDP 控制器 + 网关 + 客户端，先认证后连接，隐藏资源与端口","prio":"P0"},{"name":"身份与设备校验","desc":"打通 AD、HR、SSO，引入设备指纹与实时行为分析（UEBA）","prio":"P0"},{"name":"动态访问策略","desc":"按身份、设备状态、行为风险动态授权，对高敏资源持续验证","prio":"P0"},{"name":"网络同步改造","desc":"接入改造与底层网络同步进行，避免只上客户端而不改善体验","prio":"P0"},{"name":"海外 PoP 接入","desc":"海外协作经 PoP 节点直连，规避中转延迟并满足数据本地化","prio":"P1"},{"name":"增强 VPN 过渡","desc":"过渡期以 VPN 叠加设备指纹/行为分析，兼顾体验与安全","prio":"P2"}],"stack":[{"scenario":"远程/移动接入","choice":"零信任 SDP 或 SASE","products":"深信服 aTrust、奇安信零信任、腾讯 iOA、阿里云 SASE"},{"scenario":"过渡方案","choice":"增强 VPN（VPN 叠加设备指纹/行为分析）","products":"原有 VPN 叠加身份与行为分析"},{"scenario":"海外接入","choice":"SASE 云边缘 + 海外 PoP 直连","products":"云化 SASE 服务商"}],"roadmap":[{"phase":"1","title":"统一身份先行","desc":"打通 AD/HR/SSO，建立统一身份源与设备指纹基础"},{"phase":"2","title":"试点与网络改造","desc":"在研发外协/远程办公试点 SDP，同步改造底层网络"},{"phase":"3","title":"动态策略与高敏资源","desc":"对资金主机、图纸库等实施动态授权与持续验证"},{"phase":"4","title":"SASE 化与海外","desc":"向 SASE 架构演进，部署海外 PoP 支撑海外协作"}],"pitfalls":["没有统一身份源就上零信任，是空中楼阁，策略无处落地","只买客户端不改网络，访问体验可能还不如 VPN，用户抵触甚至私接通道","一次性放行、不做动态评估，账号失陷后攻击者可持续驻留","忽视海外 PoP 与数据本地化，跨境协作出合规风险"],"methodSteps":["身份是前提：先打通 AD、HR、SSO，引入设备指纹与 UEBA","网络要同步改造：接入方案与底层网络一并设计，避免体验倒退","策略要动态：按身份、设备状态、行为风险动态授权，而非一次性放行","高敏资源持续验证：资金主机、图纸库等不设「登录即可达」","从高风险场景切入：先在研发外协、远程接入、资金通道落地，再逐步扩展"],"kpis":["资源对未认证者隐身率 100%","接入统一身份与设备校验覆盖率 100%","高敏资源动态授权覆盖率","海外接入端到端延迟改善","远程接入相关安全事件下降"],"compliance":[{"std":"等保 2.0 三级","item":"远程访问身份鉴别、访问控制、传输加密"},{"std":"《密码法》/国密改造","item":"加密与认证采用 SM2/SM3/SM4"},{"std":"《数据安全法》","item":"跨境协作出境评估、数据本地化"}],"related":[{"id":"d3"},{"id":"d5"},{"id":"d8"},{"id":"d11"}]},{"id":"d5","code":"域 5","name":"边界防护","layer":"L3","color":"#f2994a","oneLiner":"以 NGFW + IPS + 抗 DDoS + 上网行为管理 + 邮件安全构筑边界防线，但边界不是「围墙」而是「筛网」——必须与终端、身份、数据联动，才能在 AI 自动化攻击面前不被绕过。","positioning":"边界防护是网络与边界层的传统第一道防线，由下一代防火墙（NGFW）、IPS、抗 DDoS、上网行为管理与邮件安全组合构成，具备应用识别与 URL 过滤、威胁情报联动、SSL 解密检测与用户行为审计与带宽管理。国产品牌在等保合规与国密支持上更具适配性。核心认知是边界已从「围墙」变为「筛网」：仅靠边界规则一定会被绕过，必须与终端（EDR）、身份（零信任）与数据（DLP）联动形成纵深。","threats":["加密流量成为检测盲区，恶意载荷经 HTTPS 绕过检查","仅按端口识别，应用经非标准端口或隧道逃逸策略","DDoS 打瘫出口，业务不可用","钓鱼邮件携带恶意附件/链接，成为入侵入口","AI 自动化攻击 29 分钟即可突破，边界静态规则被快速绕过"],"failureMode":"若无边界防护或仅靠静态规则，互联网侧任何一次漏洞利用都可直达内网；SSL 加密流量若不解密则全程盲区。但边界终究是「筛网」——它降低攻击概率，却无法单独保证安全，一旦与终端、身份、数据脱节，被绕过只是时间问题。","assets":["下一代防火墙（NGFW）与 IPS","抗 DDoS 清洗能力","上网行为管理与带宽管理","邮件安全网关","威胁情报源与 SSL 解密策略"],"priority":"P0","maturity":"一期优先落地","tags":["NGFW","IPS","抗DDoS","SSL解密","威胁情报"],"goals":[{"t":"识别与控制应用层流量","kpi":"应用识别与 URL 过滤策略覆盖出口"},{"t":"消除加密流量盲区","kpi":"关键出向 SSL 流量可解密检测"},{"t":"以情报前置阻断已知威胁","kpi":"恶意 IP/域名情报联动阻断"},{"t":"边界与终端/身份/数据联动","kpi":"高危告警联动 EDR/零信任处置"}],"functions":[{"name":"NGFW 应用识别与过滤","desc":"识别具体应用而非仅端口，实施 URL 过滤与访问控制","prio":"P0"},{"name":"IPS 入侵防御","desc":"基于特征与行为的入侵检测与阻断","prio":"P0"},{"name":"抗 DDoS 与清洗","desc":"清洗异常流量，保障出口与业务可用","prio":"P0"},{"name":"SSL 解密检测","desc":"对关键出向加密流量解密检测，消除盲区","prio":"P0"},{"name":"威胁情报联动","desc":"阻断已知恶意 IP/域名，与 SOC 情报协同","prio":"P1"},{"name":"上网行为与邮件安全","desc":"用户行为审计、带宽管理，邮件网关防护钓鱼","prio":"P1"}],"stack":[{"scenario":"边界防护","choice":"NGFW + IPS（应用识别、情报联动）","products":"华为 HiSecEngine、深信服 AF、天融信、山石、奇安信"},{"scenario":"加密流量检测","choice":"SSL 解密检测消除盲区","products":"须支持国密且解密性能无损"},{"scenario":"DDoS 与邮件安全","choice":"抗 DDoS 清洗 + 邮件安全网关 + 上网行为管理","products":"按业务暴露面选型"}],"roadmap":[{"phase":"1","title":"出口基线","desc":"梳理互联网暴露面，部署 NGFW/IPS 与应用识别、URL 过滤"},{"phase":"2","title":"补齐加密盲区","desc":"实施 SSL 解密检测，启用威胁情报联动"},{"phase":"3","title":"抗 DDoS 与邮件","desc":"部署抗 DDoS 清洗、邮件安全网关与上网行为管理"},{"phase":"4","title":"联动运营","desc":"边界告警联动 EDR、零信任与 SIEM，形成纵深处置闭环"}],"pitfalls":["把边界当「围墙」，以为配好规则就安全，忽视 AI 自动化攻击必然绕过","不解密 SSL，加密流量成为永久盲区","只按端口识别应用，隧道与非标端口轻松逃逸","边界设备孤立运行，不与终端、身份、数据联动，告警无法处置"],"methodSteps":["先收敛暴露面，再堆防护：出口只开放必要应用与端口","消除加密盲区：对关键出向流量实施 SSL 解密检测","情报驱动：接入威胁情报，前置阻断已知恶意 IP/域名","边界作为「筛网」而非「围墙」：与 EDR、零信任、DLP 联动","国产品牌优先：在等保合规与国密支持上更适配"],"kpis":["应用识别与 URL 过滤策略覆盖率","SSL 解密检测覆盖率（关键出向）","恶意 IP/域名情报阻断命中率","DDoS 攻击下业务可用率","边界告警联动处置闭环率"],"compliance":[{"std":"等保 2.0 三级","item":"边界访问控制、入侵防范、恶意代码防范、安全审计"},{"std":"《密码法》/国密改造","item":"边界设备支持国密算法（SM2/SM3/SM4）"},{"std":"上市内控","item":"出口流量日志留存与可追溯"}],"related":[{"id":"d3"},{"id":"d6"},{"id":"d8"},{"id":"d14"}]},{"id":"d6","code":"域 6","name":"WAF 与 API 防护","layer":"L3","color":"#f2994a","oneLiner":"把 WAF 升级为 WAAP（WAF + BOT 管理 + API 安全 + RASP），并把 ERP/OA/MES 与银企直联管理端纳入防护与漏洞管理——这里是 2026 年 AI 攻击攻破企业的主要入口。","positioning":"WAF 已从「可选工具」升级为核心防线，并正向 WAAP（Web 应用与 API 防护）演进，集 WAF、BOT 管理、API 安全与 RASP 于一体，也是 2026 年 ERP/OA 被 AI 攻击的主要入口。选型须警惕「宣称有 AI 实则无效」的营销，验证容器/K8s 场景的实际性能损耗，并对 API 资产做细粒度管控。制造业专项要求把 ERP（金蝶/用友等）、OA、MES、第三方支付接口、银企直联管理端一并纳入 WAF/API 防护与漏洞管理——本次金融攻击被攻破的正是这些外围业务模块而非核心系统。","threats":["AI 自动化扫描利用 ERP/OA 接口漏洞，从外围系统潜入内网","API 未授权访问与敏感数据批量导出","BOT 自动化发起撞库、爬取与自动化滥用","低频慢速攻击规避规则，普通 WAF 识别不出","云原生/容器场景 WAF 集成带来性能损耗与防护盲区"],"failureMode":"若外围系统（ERP/OA/银企直联管理端）未纳入 WAF/API 防护，AI 攻击者可经这些「侧门」扫描并利用漏洞潜入内网，再横向移动到资金主机；若 WAF 只顾核心系统而漏掉外围模块，等于把最薄弱的环节暴露在攻击者面前。","assets":["面向公网的应用（官网、电商、门户）","企业信息系统（ERP 金蝶/用友、OA、MES）","API 资产（含第三方支付接口）","银企直联管理端","WAF/WAAP 策略与防护规则"],"priority":"P0","maturity":"一期优先落地","tags":["WAAP","WAF","API安全","BOT管理","RASP"],"goals":[{"t":"让外围系统不再是「侧门」","kpi":"ERP/OA/MES/银企直联管理端 100% 纳入防护"},{"t":"识别并阻断低频慢速攻击","kpi":"实测可识别低频慢速攻击，非仅营销 AI"},{"t":"细粒度管控 API 资产","kpi":"API 资产全登记、未授权访问可识别"},{"t":"云原生场景性能无损","kpi":"容器/K8s 集成延迟在可接受范围"}],"functions":[{"name":"WAF/WAAP 应用防护","desc":"WAF + BOT 管理 + API 安全 + RASP 一体化，识别常见 Web 攻击","prio":"P0"},{"name":"API 安全","desc":"面向 API 资产细粒度管控，识别未授权访问敏感数据","prio":"P0"},{"name":"AI-First 检测","desc":"AI/ML 自学习零日特征、压制误报，须以实测证明有效","prio":"P1"},{"name":"BOT 管理","desc":"识别与处置撞库、爬取与自动化滥用","prio":"P1"},{"name":"漏洞闭环管理","desc":"将外围系统纳入漏洞管理，高危漏洞 48 小时内闭环","prio":"P0"},{"name":"合规绑定","desc":"攻击防护与访问控制满足等保必备项，支持敏感数据识别","prio":"P1"}],"stack":[{"scenario":"应用防护","choice":"云 WAF / 硬件 WAF / WAAP","products":"阿里云 WAF、长亭雷池、深信服、F5"},{"scenario":"部署模式","choice":"互联网业务选云 WAF/SaaS，核心系统选硬件/混合","products":"按暴露面与合规要求选型"},{"scenario":"外围系统覆盖","choice":"ERP/OA/MES/银企直联管理端纳入防护与漏洞管理","products":"金蝶/用友等系统统一接入防护"}],"roadmap":[{"phase":"1","title":"资产梳理","desc":"盘点对外应用、API 资产与外围业务系统（ERP/OA/MES/银企直联）"},{"phase":"2","title":"防护上线","desc":"部署 WAF/WAAP，覆盖公网应用与外围系统接口"},{"phase":"3","title":"API 与慢速攻击","desc":"启用 API 细粒度管控与 AI 慢速攻击检测，压制误报"},{"phase":"4","title":"漏洞闭环运营","desc":"外围系统纳入漏洞管理，高危 48 小时闭环、持续调优"}],"pitfalls":["被「宣称有 AI」的营销误导：83% 宣称有 AI，实测仅 37% 能识别低频慢速攻击","WAF 只顾核心系统，漏掉 ERP/OA 等外围系统，恰恰是攻破点","忽视容器/K8s 集成性能损耗，上线后拖慢业务","API 资产未登记，未授权访问与批量导出无从发现"],"methodSteps":["先登记全部应用与 API 资产，再决定防护覆盖","核心与外围一并防护：ERP/OA/MES/银企直联管理端全纳入","实测甄别 AI 能力：以低频慢速攻击等真实场景验证，而非只看厂商宣称","验证云原生性能：在容器/微服务场景实测延迟与损耗","与漏洞管理绑定：高危漏洞 48 小时闭环，形成防护—发现—修复闭环"],"kpis":["外围系统防护覆盖率 100%","API 资产登记率 100%","低频慢速攻击检出率","云原生集成性能损耗在阈值内","高危漏洞 48 小时闭环率"],"compliance":[{"std":"等保 2.0 三级","item":"Web 应用防护、访问控制、敏感数据识别"},{"std":"PCI DSS 4.0（如涉及银行卡受理）","item":"支付页面脚本管理、内部漏洞扫描与渗透测试"},{"std":"上市内控","item":"外围系统防护与漏洞管理留痕、可审计"}],"related":[{"id":"d5"},{"id":"d13"},{"id":"d10"},{"id":"d14"}]},{"id":"d7","code":"域 7","name":"内部 IDC 网络与微隔离","layer":"L3","color":"#f2994a","oneLiner":"既守「机房门」（分区门禁、环境消防、供电防雷、资产与介质销毁），又管「东西向」（微隔离、数据库审计与防火墙、高低敏分区存储），让数据心脏同具物理与逻辑双重保护。","positioning":"内部 IDC 是企业的「数据心脏」，本域同时覆盖机房的物理安全与网络的微隔离两部分。物理侧对齐 GB 50174《数据中心设计规范》，落实分区门禁、环境消防、供电防雷、机柜资产与介质销毁；网络侧重点在「东西向」——传统防火墙只管南北向，一旦攻击者进入内网即可横向移动，须以工作负载级微隔离切断不必要的内网互访，并配合数据库审计与防火墙、重要数据分区存储，与域 10 主机安全共同构成「网络 + 主机」双重东西向管控。","threats":["攻击者进入内网后横向移动到资金主机、核心系统（2026 年攻击正是从 OA 横移到资金主机）","数据库被越权拖库或批量导出敏感数据","低权限入口拖走高敏数据（高低敏数据未隔离存储）","机房物理侧门（外包人员、介质未销毁）导致数据泄露或设备失窃","机房火灾、漏水、断电等物理事件导致核心系统不可用"],"failureMode":"若只守南北向不治东西向，内网就是「敞开的高速公路」——外围一次失陷即可横移到核心。若机房物理安全缺位（分区门禁失效、介质未安全销毁），数据可被直接带出或窃取，网络防护再强也无用。","assets":["内部 IDC/机房基础设施（供配电、空调、消防）","核心业务系统与数据库","工作负载（虚拟机/容器）间东西向流量","重要数据（高敏/低敏分区存储）","退役硬盘/磁带等介质的销毁记录"],"priority":"P0","maturity":"一期优先落地","tags":["微隔离","东西向管控","数据库审计","机房物理安全","分区存储"],"goals":[{"t":"遏制内网横向移动","kpi":"工作负载级最小连通策略覆盖核心区"},{"t":"保护数据库不被越权拖库","kpi":"数据库审计与防火墙覆盖核心库"},{"t":"高低敏数据分区存储","kpi":"高敏数据与低权限入口物理/逻辑隔离"},{"t":"机房物理安全对齐规范","kpi":"GB 50174 关键项落实、介质销毁留痕"}],"functions":[{"name":"东西向微隔离","desc":"以工作负载为单位实施最小连通策略，切断不必要的内网互访","prio":"P0"},{"name":"数据库审计与防火墙","desc":"数据库审计与防火墙，防越权拖库与批量导出","prio":"P0"},{"name":"重要数据分区存储","desc":"高低敏数据隔离存储，阻断低权限入口拖走高敏数据","prio":"P0"},{"name":"机房分区门禁","desc":"主机区/网络区/运维区分离，生物识别或卡级门禁、出入双人复核","prio":"P0"},{"name":"环境与供电保障","desc":"精密空调、温湿度监控、气体灭火、漏水检测、双路市电+UPS+柴发、防雷接地","prio":"P1"},{"name":"机柜资产与介质销毁","desc":"机柜级锁控、资产台账与上下架审批；退役介质安全擦除或物理销毁并留痕","prio":"P1"}],"stack":[{"scenario":"内网横向","choice":"微隔离（工作负载级最小连通）","products":"青藤云、深信服、云锁"},{"scenario":"数据库","choice":"数据库审计与防火墙","products":"安华金和、美创、安恒"},{"scenario":"机房物理","choice":"对齐 GB 50174 的机房基础设施","products":"精密空调、气体灭火、UPS/柴发、门禁与监控联动"}],"roadmap":[{"phase":"1","title":"资产与分区","desc":"盘点机房资产，划分主机区/网络区/运维区，建立资产台账"},{"phase":"2","title":"物理基线","desc":"落实分区门禁、双人复核、环境消防、供电防雷与介质销毁"},{"phase":"3","title":"微隔离试点","desc":"在数据区/核心系统区实施工作负载级微隔离与数据库审计"},{"phase":"4","title":"分区存储与运营","desc":"落地高低敏分区存储，与域 10 主机安全联动运营"}],"pitfalls":["只守南北向不管东西向，内网成为攻击者横移的高速公路","微隔离一次性全量上线，策略过严影响业务、过松等于没有，须分区分批","机房被当「后勤」而非安全域，介质不销毁、门禁不复核，物理侧门洞开","微隔离与主机安全各自为战，缺少网络 + 主机双重联动的统一策略"],"methodSteps":["数据中心分区先行：主机区/网络区/运维区分离，门禁双人复核","物理与网络双管齐下：GB 50174 物理基线 + 工作负载级微隔离","东西向收敛：以工作负载最小连通切断不必要互访","数据库专项：审计与防火墙防越权拖库，配合高低敏分区存储","网络 + 主机联动：微隔离与域 10 主机安全形成双重东西向管控","介质全生命周期：从上架审批到退役销毁全程留痕"],"kpis":["核心区工作负载微隔离覆盖率","数据库审计/防火墙覆盖率 100%","高低敏数据分离存储达标率","机房出入双人复核执行率 100%","退役介质安全销毁留痕率 100%"],"compliance":[{"std":"GB 50174《数据中心设计规范》","item":"机房分区、环境与消防、供电防雷、物理安全"},{"std":"等保 2.0 三级","item":"区域边界防护、入侵防范、数据保密性、审计留痕"},{"std":"上市内控","item":"核心系统访问与运维操作留痕、可追溯"}],"related":[{"id":"d3"},{"id":"d10"},{"id":"d15"},{"id":"d1"}]},{"id":"d8","code":"域 8","name":"EDR / XDR 防护","layer":"L4","color":"#27ae60","oneLiner":"守住攻防主战场：以 EDR 行为检测与自动隔离拦截终端攻击，以 XDR 多源关联还原跨系统攻击链，并识别横向移动与长时间驻留。","positioning":"终端是攻防主战场——2024 年约 67% 的攻击经终端渗透，而制造业老旧终端防护滞后，导致『网关没拦住、终端全程裸奔』。本域以轻量 Agent 采集进程操作、文件访问、注册表变更、网络连接等行为，用规则引擎 + 机器学习识别恶意行为；并以 XDR 整合网络流量（NDR）、云（CASB）、邮件、身份等多源数据，用 AI 关联分析还原跨系统攻击链，把『终端行为』升级为『风险情报』。","threats":["勒索软件经终端渗透并加密文件（2024 年全球勒索攻击同比增长约 38%，约 67% 经终端设备渗透）","进程注入、异常文件创建、可疑脚本等恶意行为在设计终端与工控机上执行","合法身份下的异常操作：高频数据导出、深夜批量拷贝","攻击者横向移动、长时间驻留未被发现（AI Agent 曾在某机构连续活动 54 小时）","工控/设计终端因防护拖慢或蓝屏，反过来影响生产与研发"],"failureMode":"若无本域防护，终端失陷后只能靠防火墙日志事后反推感染路径，勒索加密与数据窃取无法在发生前被拦截；面对 AI 攻击者的横向移动与长时间驻留（如连续活动 54 小时），缺乏 EDR+UEBA 将完全『看不见』，也就无从遏制与溯源。","assets":["设计部门 Windows 工作站","车间工控机","财务与办公电脑","国产化 UOS / 欧拉终端","调试笔记本","老旧 Windows 主机"],"priority":"P0","maturity":"一期优先落地","tags":["EDR","XDR","行为检测","自动隔离","攻击溯源","横向移动检测"],"goals":[{"t":"拦截终端恶意行为","kpi":"勒索攻击拦截率 ≥92%"},{"t":"快速发现并隔离失陷终端","kpi":"告警后 15 分钟内确认失陷范围并隔离"},{"t":"还原跨系统攻击链","kpi":"XDR 多源数据关联覆盖终端/网络/云/邮件/身份"},{"t":"识别异常与长时间驻留","kpi":"覆盖合法身份下的高频导出、深夜拷贝与长时间驻留检测"}],"functions":[{"name":"EDR 行为检测与响应","desc":"轻量 Agent 采集进程操作、文件访问、注册表变更、网络连接等行为，用规则引擎 + 机器学习识别进程注入、异常文件创建、可疑脚本","prio":"P0"},{"name":"勒索拦截与自动隔离","desc":"自动隔离失陷设备、清除恶意软件，阻断勒索加密与恶意软件横向扩散","prio":"P0"},{"name":"攻击溯源","desc":"以行为时间线还原感染路径与攻击链，支撑事后取证与责任判定","prio":"P1"},{"name":"XDR 多源关联","desc":"整合网络流量（NDR）、云（CASB）、邮件、身份等多源数据，用 AI 关联分析还原跨系统攻击链","prio":"P1"},{"name":"行为异常识别（EDR+UEBA）","desc":"识别合法身份下的高频数据导出、深夜批量拷贝，发现横向移动与长时间驻留","prio":"P0"},{"name":"离线与断网检测","desc":"车间/涉密区断网环境下仍能本地检测与响应","prio":"P1"}],"stack":[{"scenario":"国产终端安全","choice":"检测能力强、生态完整、信创适配","products":"奇安信天擎"},{"scenario":"终端防护与联动","choice":"与防火墙/SIP 联动好","products":"深信服 EDR"},{"scenario":"轻量检测响应","choice":"轻量 Agent、多平台、内置 3,000+ 检测规则","products":"天融信 EDR"},{"scenario":"IPDRR 闭环","choice":"ATT&CK 建模 + AI","products":"安恒明御 EDR"},{"scenario":"综合终端管理","choice":"十万级并发、内置 5,000+ 特征","products":"启明星辰天阗"}],"roadmap":[{"phase":"1","title":"选型与兼容性验证","desc":"在异构终端（Windows 工作站/工控机/UOS）实测检测准确率与 CPU/内存占用，确认不拖慢设计软件、不让工控机蓝屏"},{"phase":"2","title":"EDR 部署与响应","desc":"全终端部署轻量 Agent，启用恶意行为检测、自动隔离与勒索拦截"},{"phase":"3","title":"XDR 关联与联动","desc":"打通网络/云/邮件/身份多源数据，与防火墙、SOAR、SIEM 联动处置"},{"phase":"4","title":"行为基线与驻留检测","desc":"引入 UEBA 建立岗位行为基线，检测横向移动与长时间驻留，持续调优"}],"pitfalls":["选型第一标准不是检测率排行榜，而是在自身异构环境中的兼容性与稳定性——一个把设计软件拖慢或让工控机蓝屏的 EDR，再强也无法真正上岗","宣称有 AI 不等于有效，需在真实环境核验低频慢速攻击与合法身份异常操作的识别能力","EDR 若不与零信任、DLP、SIEM 打通，终端行为无法升级为风险情报，检测与响应割裂","忽视信创兼容性会造成国产终端『蓝屏式防护』；忽视离线能力则车间/涉密区一断网即失防"],"methodSteps":["核验五项：检测准确率与资源占用率、信创兼容性、联动能力、行为异常识别、离线与断网能力","先兼容性试点再全量：在异构终端实测资源占用与稳定性，避免全量后影响生产","检测—隔离—溯源闭环：告警后 15 分钟内确认失陷范围、隔离主机、保留证据镜像","EDR+UEBA 联合检测『合法身份下的异常操作』与长时间驻留","与防火墙/零信任/DLP/SIEM/SOAR 联动，形成自动化联动处置"],"kpis":["勒索攻击拦截率 ≥92%","告警后失陷范围确认与隔离 ≤15 分钟","终端 Agent 覆盖率 100%（含国产化终端）","工控/设计终端 CPU/内存占用可控、无生产影响","横向移动与长时间驻留的发现及时率"],"compliance":[{"std":"等保 2.0 三级","item":"主机/终端恶意代码防范、入侵防范与安全审计，并要求主机双因素认证 + EDR 防护"},{"std":"上市内控","item":"终端操作与攻击事件留痕、可追溯取证"},{"std":"IT/OT 融合要求","item":"工控/设计终端防护不干扰生产，可用性优先"}],"related":[{"id":"d9"},{"id":"d10"},{"id":"d7"},{"id":"d14"},{"id":"d4"}]},{"id":"d9","code":"域 9","name":"终端管控","layer":"L4","color":"#27ae60","oneLiner":"把『合规』设为入网前提：以准入控制、外设管控、软件白名单与哈希校验、补丁基线和资产台账，管住终端的入口、外设、软件与补丁。","positioning":"终端管控在 EDR 之外，解决终端『能不能入网、能用什么外设、能跑什么软件、补丁是否最新、资产是否清楚』五件事。它把合规设为入网前提（未装 EDR、未打关键补丁即阻断），以软件白名单与哈希校验从根本上防御供应链投毒，并以资产台账为事件响应提供『资产地图』。","threats":["未合规设备（无 EDR、未打关键补丁）直接接入内网，成为攻击跳板","U 盘、蓝牙、刻录、摄像头、无线网卡等外设成为拷贝与摆渡通道","供应链投毒：软件更新包被投毒、开发工具链被劫持，木马与挖矿程序运行","补丁滞后：操作系统/中间件/办公软件漏洞长期未修复","资产不清：事件发生时不知道有多少终端、在哪里、由谁负责"],"failureMode":"若无本域管控，未合规终端与随意外设可直接把风险带入内网，软件白名单缺失使供应链投毒与木马畅通无阻；补丁滞后终将成为攻击入口，而资产台账缺失会让事件响应陷入『找不到人、找不到机、找不到数据』的被动。","assets":["终端设备台账（硬件/IP/MAC/责任人）","U 盘与移动介质","操作系统与办公软件","中间件与客户端软件","蓝牙/刻录/摄像头/无线网卡等外设"],"priority":"P0","maturity":"一期优先落地","tags":["准入控制","NAC","外设管控","软件白名单","哈希校验","补丁基线","资产台账"],"goals":[{"t":"守住入网关口","kpi":"未装 EDR/未打关键补丁/未合规设备 100% 阻断入网"},{"t":"控住外设与介质","kpi":"U 盘/蓝牙/刻录/摄像头按岗位分档管控，插拔全程记录"},{"t":"从根上防供应链投毒","kpi":"仅白名单软件可运行，关键文件做哈希校验"},{"t":"补丁与资产可见","kpi":"关键补丁修复率与资产台账完整率达标"}],"functions":[{"name":"准入控制（NAC）","desc":"未安装 EDR、未打关键补丁、未合规的设备阻断入网","prio":"P0"},{"name":"外设管控","desc":"U 盘分档、蓝牙/刻录/摄像头按岗位管控、无线网卡限制","prio":"P0"},{"name":"软件白名单与哈希校验","desc":"仅允许授权软件运行，对关键文件做哈希校验，防供应链投毒、木马、挖矿","prio":"P0"},{"name":"补丁与基线","desc":"操作系统/中间件/办公软件统一修复，基线自动核查与修复","prio":"P1"},{"name":"资产台账","desc":"硬件、软件、IP、MAC、责任人全登记，为事件响应提供『资产地图』","prio":"P1"}],"stack":[{"scenario":"终端准入与管控一体化","choice":"终端安全 + 准入 + 外设管控统一 Agent","products":"奇安信天擎"},{"scenario":"终端防护与网络联动","choice":"终端管控 + 与防火墙/SIP 联动","products":"深信服"},{"scenario":"综合终端管理","choice":"十万级并发、桌面与补丁管理","products":"启明星辰天阗"},{"scenario":"轻量多平台管控","choice":"轻量 Agent、多平台与信创支持","products":"天融信"}],"roadmap":[{"phase":"1","title":"资产盘点","desc":"登记硬件、软件、IP、MAC、责任人，形成资产台账与『资产地图』"},{"phase":"2","title":"准入与外设","desc":"上线 NAC，未合规设备阻断入网；U 盘按岗位分档、外设按岗位管控"},{"phase":"3","title":"软件白名单","desc":"建立软件白名单与哈希校验，仅授权软件可运行"},{"phase":"4","title":"补丁与基线运营","desc":"统一补丁修复与基线自动核查，转向常态化运营"}],"pitfalls":["软件白名单与哈希校验比单纯杀毒更重要——针对软件更新包投毒、开发工具链劫持，只有『只能跑白名单里的东西』才能从根本上防御","准入若对生产/工控终端一刀切，可能造成停机；OT 侧须可用性优先、按需授权","补丁统一修复须避免激进策略导致生产中断，应建立兼容性测试与分批窗口","资产台账不完整，事件响应时无法快速定位涉事终端与责任人"],"methodSteps":["先盘点后管控：建立硬件/软件/IP/MAC/责任人全量台账","合规即入网前提：未装 EDR、未打关键补丁、未合规的设备阻断入网","外设按岗位分档：研发/工艺电脑 U 盘只读，车间按需授权，外来 U 盘直连拦截并全程记录","白名单 + 哈希校验：仅授权软件运行，关键文件做哈希校验防投毒","补丁与基线常态化：统一修复并自动核查，OT 侧以可用性优先"],"kpis":["终端准入合规率 100%","软件白名单覆盖率 100%","关键补丁修复率达标","资产台账完整率 100%","外设插拔与拷贝记录率 100%"],"compliance":[{"std":"等保 2.0 三级","item":"终端接入控制、外设与移动介质管控、补丁与安全基线、资产登记"},{"std":"上市内控","item":"终端资产与操作留痕、可审计"},{"std":"IT/OT 融合要求","item":"工控终端管控以不影响生产为前提"}],"related":[{"id":"d8"},{"id":"d10"},{"id":"d3"},{"id":"g2"},{"id":"d12"}]},{"id":"d10","code":"域 10","name":"主机加固与特权访问","layer":"L4","color":"#27ae60","oneLiner":"守住服务器与核心主机：以主机加固与基线核查收敛攻击面，以 48 小时漏洞闭环压缩修复窗口，以 PAM/堡垒机与三权分立约束特权访问。","positioning":"主机加固与特权访问保护服务器、数据库与资金主机等『数据心脏』。它通过最小化服务与端口、关闭高危协议、内核加固与账号口令策略收敛攻击面，通过 CIS/等保基线自动核查与 48 小时漏洞闭环持续收敛，并以 PAM/堡垒机对运维特权操作全程录屏、口令代填、动态授权，配合三权分立防止『一人独揽权限』造成内部作案。","threats":["服务器开放不必要的服务与高危协议，攻击面过大","主机账号口令策略薄弱（长度不足、长期不轮换），易被猜解或暴力破解","CNVD 高危漏洞未及时修复，被 AI 攻击者快速武器化利用（约 30% 漏洞在披露后 24 小时内被武器化）","运维人员知晓并滥用真实口令，特权操作无法审计","合法账号被滥用——如从 ERP/OA 横向移动到资金主机"],"failureMode":"若无本域防护，服务器可因开放端口与弱口令被直接攻陷，高危漏洞在 24 小时武器化的攻击节奏下成为『敞开的门』；特权操作无录屏、无口令代填、无三权分立，则内部作案与账号滥用无法约束，也无法满足等保与上市内控的可追溯要求。","assets":["服务器与核心主机","数据库与资金主机","操作系统与中间件","运维账号与特权凭证","银企直联管理主机"],"priority":"P0","maturity":"一期优先落地","tags":["主机加固","基线核查","CIS","漏洞闭环","PAM","堡垒机","三权分立"],"goals":[{"t":"收敛主机攻击面","kpi":"最小化服务/端口、关闭高危协议，口令长度 ≥12、90 天轮换"},{"t":"基线合规","kpi":"CIS/等保基线自动扫描与整改覆盖核心主机"},{"t":"漏洞快速闭环","kpi":"CNVD 高危漏洞 48 小时内闭环"},{"t":"约束特权、防内部作案","kpi":"特权操作 100% 录屏、口令代填、三权分立落地"}],"functions":[{"name":"主机加固","desc":"最小化服务与端口、关闭高危协议、内核加固、账号口令策略（长度 ≥12、90 天轮换）","prio":"P0"},{"name":"基线核查","desc":"CIS/等保基线自动扫描与整改，持续收敛合规差距","prio":"P1"},{"name":"漏洞管理与 48 小时闭环","desc":"建台账、定级、修复、复测、归档，CNVD 高危漏洞 48 小时内闭环","prio":"P0"},{"name":"特权访问管理（PAM）与堡垒机","desc":"运维操作全录屏、口令代填（运维人员不知晓真实口令）、动态授权、命令审计、会话回放","prio":"P0"},{"name":"三权分立","desc":"系统管理员、安全管理员、审计员分权制衡，满足等保与上市内控","prio":"P0"}],"stack":[{"scenario":"主机安全与加固","choice":"主机加固、基线核查与漏洞管理一体化","products":"奇安信天擎、深信服"},{"scenario":"主机检测与响应","choice":"主机 Agent 检测响应、与 EDR 同源","products":"天融信 EDR、安恒明御"},{"scenario":"综合终端/主机管理","choice":"十万级并发、集中管理","products":"启明星辰天阗"},{"scenario":"特权访问与堡垒机","choice":"PAM 录屏、口令代填、动态授权与会话回放","products":"按等保与上市内控要求选型（报告未点名具体厂商）"}],"roadmap":[{"phase":"1","title":"基线核查与加固","desc":"以 CIS/等保基线扫描核心主机，最小化服务端口、关闭高危协议、内核加固"},{"phase":"2","title":"口令与双因素","desc":"落实账号口令策略（长度 ≥12、90 天轮换）与主机双因素认证"},{"phase":"3","title":"漏洞闭环与特权管理","desc":"建立漏洞台账与 48 小时闭环；部署 PAM/堡垒机，实现录屏、口令代填、动态授权"},{"phase":"4","title":"三权分立与运营","desc":"落实系统/安全/审计员分权，常态化基线核查与特权操作审计"}],"pitfalls":["等保 2.0 三级明确要求主机双因素认证 + EDR 防护，二者缺一不可","口令策略仅追求复杂度而忽视轮换与代填，运维仍会共享真实口令，特权风险依旧存在","漏洞修复质量决定修复速度——需建台账、定级、复测、归档，避免『修了但没修好』","三权分立若只停留在制度文件，系统/安全/审计员权限未真正分设，内部作案防线形同虚设"],"methodSteps":["先加固后运营：以 CIS/等保基线扫描 → 最小化服务端口 → 关闭高危协议 → 内核加固","口令与认证：长度 ≥12、90 天轮换，落实主机双因素认证 + EDR 防护","漏洞闭环：建台账、定级、修复、复测、归档，CNVD 高危漏洞 48 小时内闭环","特权管控：PAM + 堡垒机全录屏、口令代填、动态授权、命令审计、会话回放","三权分立：系统/安全/审计员分设制衡，任一角色不兼任另两者权限"],"kpis":["CNVD 高危漏洞 48 小时闭环率 100%","核心主机基线核查与整改覆盖率 100%","特权操作录屏率与口令代填覆盖率 100%","主机双因素认证覆盖率 100%","账号口令策略合规率 100%"],"compliance":[{"std":"等保 2.0 三级","item":"主机双因素认证 + EDR 防护、安全审计、入侵防范与最小服务，CNVD 高危漏洞 48 小时闭环"},{"std":"PCI DSS 4.0","item":"账号口令长度 ≥12、90 天轮换（8.3.6/8.3.10.1）"},{"std":"上市内控","item":"特权操作录屏、三权分立、关键动作可追溯取证"}],"related":[{"id":"d8"},{"id":"d9"},{"id":"d7"},{"id":"g1"},{"id":"d14"}]},{"id":"d11","code":"域 11","name":"核心工艺防泄密","layer":"L5","color":"#eb5757","oneLiner":"体系的价值靶心：用「透明加密 + 内容识别 + 行为管控」三层防护，让核心工艺文件带不走、打不开、留痕可溯，同时不阻断研发协作。","positioning":"核心工艺防泄密是数据与应用层的核心，防护对象是制造业最值钱的「散装资产」——CAD 图纸、三维模型、数控加工程序、工艺参数、BOM 与报价单。它以数据分类分级为起点，通过底层透明加密让文件离开受控环境即变乱码，通过内容识别定位敏感内容，通过行为管控约束拷贝与外发，形成「防得住、看得见、管得住」的闭环。","threats":["员工用 U 盘 / 微信 / 邮件把图纸或工艺文件带出，一次转发即可能被竞争对手仿制","离职意向期批量下载、深夜拷贝核心库——制造业最高发的泄露场景","降级外发：PDF 转 CAD/图片、截屏、打印、投屏绕过内容管控","外协加工场景：文件发给供应商后失控，二次扩散无法追踪","越权访问：低权限账号通过共享目录或接口批量拖走高敏文件"],"failureMode":"若无本域防护，核心工艺可在一次 U 盘拷贝、一次微信转发或一次离职批量下载中流失；竞争对手拿到关键尺寸与工艺参数后数月即可仿制，直接侵蚀公司最深的竞争壁垒，且事后无法追溯是谁、在何时、以何种方式泄露。","assets":["二维 CAD 图纸","三维模型（Pro/E、UG、SolidWorks、CATIA）","数控加工程序","工艺参数与调机记录","BOM 与供应商清单","客户报价单"],"priority":"P0","maturity":"一期优先落地","tags":["透明加密","DLP","动态水印","分类分级","受控外发"],"goals":[{"t":"让带走的文件打不开","kpi":"外发/拷出文件 100% 为密文或受控格式"},{"t":"让敏感内容识别得出来","kpi":"核心文件识别准确率 ≥95%，误报率可控"},{"t":"管住拷贝与外发动作","kpi":"外发 100% 经审批，全量留痕可溯"},{"t":"管控范围收敛且可持续","kpi":"核心数据集从数万份收敛至与竞争强相关的数百份"}],"functions":[{"name":"透明加密","desc":"底层文件过滤驱动，对 CAD/三维/Office/PDF/代码实时动态加解密；文件拷到 U 盘、发到微信或带出厂区即为乱码","prio":"P0"},{"name":"内容识别","desc":"关键词、文档指纹、正则与机器学习语义识别，覆盖源代码敏感段与图纸特征","prio":"P0"},{"name":"行为管控","desc":"U 盘分档、外发审批、受控外发（时效、打开次数、设备绑定、禁截屏打印、过期自毁）","prio":"P0"},{"name":"动态水印溯源","desc":"明暗水印与屏幕水印，泄露后可定位拍摄者、时间与终端","prio":"P1"},{"name":"异常行为预警","desc":"识别离职意向期批量下载、深夜拷贝、非工作时段访问核心库等高危行为","prio":"P0"},{"name":"分类分级落地","desc":"按 L1–L4 级别把策略映射到具体文件、目录、系统与字段","prio":"P0"}],"stack":[{"scenario":"文档加密 / DLP","choice":"底层驱动型透明加密 + 内容识别","products":"亿赛通、天锐绿盾、溢信 IP-guard"},{"scenario":"内容识别 / 防泄密","choice":"语义识别 + 云网联动","products":"天空卫士、深信服、亚信安全"},{"scenario":"水印 / 溯源","choice":"明暗水印 + 屏幕水印","products":"虹安、山丽"},{"scenario":"受控外发","choice":"外发审批 + 时效/自毁","products":"亿赛通、联软"},{"scenario":"文件类型覆盖","choice":"须支持二维/三维 CAD、PDM/PLM 下载件、工艺文件","products":"选型硬门槛，避免通用 DLP 适配不良"}],"roadmap":[{"phase":"1","title":"分类分级先行","desc":"资产盘点 → 业务分类 → 安全定级，形成《重要数据目录》"},{"phase":"2","title":"加密与试点","desc":"部署服务端 + 客户端，做兼容性试点（CAD/三维软件不被拖慢）"},{"phase":"3","title":"外发与管控","desc":"启用外发流程与泄密途径管控，分批上线 U 盘/打印/截屏策略"},{"phase":"4","title":"运营与收敛","desc":"日志审计、行为预警巡检，持续收敛管控范围、降低误报"}],"pitfalls":["管控范围过宽等于没有管控——把两万份文件全标核心，系统天天报警、IT 疲于奔命，最终所有告警被忽视；应收敛到真正与竞争对手相关的数百份文件","通用 DLP 对工业图纸适配差，盲目采购会拖慢 CAD/三维软件甚至崩溃，必须在真实设计环境做兼容性试点","只堵 U 盘而不堵降级路径（PDF 转图片、截屏、打印、投屏）会留下巨大缺口","多数工具只支持「离职后回收权限」，无法识别「离职意向期批量下载」这一最高发场景，需以行为基线补齐"],"methodSteps":["先分级后管控：以数据分类分级六步法定义「什么算核心」，再决定技术手段，避免一刀切","三层递进：透明加密（打不开）→ 内容识别（看得见）→ 行为管控（管得住）","受控外发为必选项：外协/客户共享统一走受控外发（时效、次数、设备绑定、禁截屏打印、过期自毁）","行为基线 + 异常检测：为关键岗位建立正常行为画像，偏离即告警","持续运营：以误报率与运维成本为约束，动态收敛管控范围"],"kpis":["外发文件受控率 100%","核心文件识别准确率 ≥95%","泄密事件年均下降","管控范围（核心文件数）持续收敛","高危行为预警响应 ≤15 分钟"],"compliance":[{"std":"《数据安全法》","item":"数据分类分级、重要数据目录、全生命周期管控"},{"std":"等保 2.0 三级","item":"数据保密性、访问控制、审计留痕、国密加密（SM2/SM3/SM4）"},{"std":"IATF 16949 CSR / TISAX","item":"客户图纸与产品数据保护、变更与保密要求"},{"std":"上市内控","item":"核心数据操作留痕、泄密事件可追溯"}],"related":[{"id":"d12"},{"id":"d2"},{"id":"x-people"},{"id":"d8"},{"id":"d3"}]},{"id":"d12","code":"域 12","name":"文件安全","layer":"L5","color":"#eb5757","oneLiner":"用「NAS 文件中心 + 终端 DLP + 身份流程系统」三件套，一边厘清「文件存在哪、谁能访问」，一边管住「文件打开后如何被使用」，让文件带不走、外发可控、全程留痕。","positioning":"文件安全是数据与应用层的基础设施，覆盖文件「存储—访问—使用—外发—归档」的全生命周期。它以集中存储（NAS/文件服务器）收敛文件边界，以终端 DLP 约束文件在本地被拷贝、截屏、打印的动作，以企业身份与流程系统把访问权限与外发审批绑定到人与流程。三者缺一，管控即出现缺口：只做存储则外发失控，只做 DLP 则文件散落无家可归。","threats":["文件散落在个人终端、共享盘与云盘，无统一入口、无版本、无权限，敏感件人人可见","共享目录权限过宽，低权限账号拖走高敏文件；离职人员仍持有历史共享访问权","内部终端防护再完善，文件发给外协加工厂/客户后即失控，二次扩散无法追踪","外发不经审批、或审批后无限期有效，复制扩散与截屏打印绕过内容管控","历史存量文件未整理分级、明文散落，成为长期潜伏的泄露源"],"failureMode":"若无本域管控，文件「存在哪、谁能访问、如何被使用」三个边界全部模糊：敏感文件可被任意拷贝与外发，图纸发给外协后失控且无法追溯；历史上万份存量文件无分级、无加密，一次共享盘越权访问即可能批量流失核心资料，且事后无法回答「谁、在何时、以何方式拿走」。","assets":["NAS / 文件服务器","共享目录与访问权限","外发文件（受控外发件）","历史归档文件","文件访问与外发日志","终端本地敏感文件"],"priority":"P0","maturity":"一期优先落地","tags":["NAS 文件中心","终端 DLP","受控外发","全生命周期","身份与流程"],"goals":[{"t":"厘清文件边界——存在哪、谁能访问","kpi":"敏感文件 100% 收敛至 NAS 文件中心统一管控"},{"t":"管住文件打开后的使用动作","kpi":"核心文件拷贝/截屏/打印动作全量留痕"},{"t":"外发全程受控","kpi":"外发 100% 经审批并采用受控外发（时效、次数、设备绑定、自毁）"},{"t":"存量与增量统一治理","kpi":"历史文件按 11 步路径整理加密入库、动态复核"}],"functions":[{"name":"NAS 文件中心","desc":"集中存储与统一入口，按密级分目录、按岗位授权，解决「文件存在哪、谁能访问」的边界","prio":"P0"},{"name":"历史文件整理加密入库","desc":"对存量散落文件盘点、分级、加密后回迁入库，消除长期潜伏的明文泄露源","prio":"P0"},{"name":"终端 DLP","desc":"约束文件在终端被拷贝、截屏、打印、投屏等动作，堵住降级外发路径","prio":"P0"},{"name":"身份与流程系统","desc":"打通统一身份与审批流，把访问权限与外发审批绑定到人与流程、全程留痕","prio":"P0"},{"name":"受控外发","desc":"外协/客户共享统一走受控外发：时效、打开次数、设备绑定、禁截屏打印、过期自毁","prio":"P0"},{"name":"日志审计","desc":"文件访问、拷贝与外发事件统一留存，支撑追溯与合规举证","prio":"P1"}],"stack":[{"scenario":"集中存储 / 文件服务","choice":"NAS 文件中心 + 密级目录 + 按岗授权","products":"群晖等 NAS 文件中心方案"},{"scenario":"文档加密 / DLP","choice":"底层驱动型透明加密 + 终端 DLP","products":"亿赛通、天锐绿盾、溢信 IP-guard"},{"scenario":"内容识别 / 防泄密","choice":"语义识别 + 云网联动","products":"天空卫士、深信服、亚信安全"},{"scenario":"受控外发","choice":"外发审批 + 时效/自毁","products":"亿赛通、联软"},{"scenario":"身份与流程","choice":"统一身份 + 审批流集成","products":"统一身份平台 + 流程引擎"}],"roadmap":[{"phase":"1","title":"调研与分级","desc":"敏感文件调研 → 分级分类，明确「哪些文件、归哪一级」"},{"phase":"2","title":"建中心与入库","desc":"NAS 文件中心规划 → 历史文件整理加密入库 → 服务端/客户端部署"},{"phase":"3","title":"试点与外发管控","desc":"兼容性试点 → 外发流程策略 → 泄密途径分阶段启用"},{"phase":"4","title":"运营与推广","desc":"日志审计 → 试点培训推广，形成常态复核"}],"pitfalls":["只加固内部终端而忽视外发环节——图纸发给外协加工厂后仍失控，受控外发是必须项","文件长期散落在个人终端、共享盘与云盘，无统一入口，做再多加密也无从谈起","跳过真实环境的兼容性试点，加密/DLP 拖慢设计软件甚至崩溃，最终被业务抵触下线","历史存量文件不整理不入库，「增量管住、存量漏光」，管控形同虚设"],"methodSteps":["三件套缺一不可：NAS 文件中心管「存哪、谁能访问」，终端 DLP 管「打开后怎么用」，身份流程系统管「外发审批与留痕」","按 11 步路径推进：调研 → 分级 → 中心规划 → 历史加密入库 → 服务端 → 客户端 → 兼容性试点 → 外发策略 → 泄密途径启用 → 日志审计 → 培训推广","先存量后增量：把散落的历史文件盘点、加密、回迁，消除明文泄露源","受控外发为必选项：外协/客户共享统一走时效、次数、设备绑定、禁截屏打印、过期自毁","全程留痕：文件访问、拷贝与外发事件统一留存，支撑追溯与合规举证"],"kpis":["敏感文件集中管控率 100%","外发受控率 100%","历史文件加密入库率 ≥95%","文件访问与外发事件留痕率 100%","越权访问事件年均下降"],"compliance":[{"std":"《数据安全法》","item":"数据分类分级、重要数据目录、全生命周期管控、事件可追溯"},{"std":"等保 2.0 三级","item":"访问控制、数据保密性、审计留痕、国密加密（SM2/SM3/SM4）"},{"std":"IATF 16949 CSR / TISAX","item":"客户资料与共享数据保护、对外协作保密要求"},{"std":"上市内控","item":"文件操作留痕、外发审批链可举证"}],"related":[{"id":"d11"},{"id":"d9"},{"id":"x-people"},{"id":"d4"},{"id":"g3"}]},{"id":"x-people","code":"跨域","name":"人员流动防泄密","layer":"L5","color":"#eb5757","oneLiner":"制造业最高发泄露场景的跨域防线：针对离职、转岗、外包、实习四类人员流动，以「事前—事中—事后」闭环 + 行为基线异常检测，让内部人带不走、慢速外传也看得见。","positioning":"人员流动防泄密是一个跨域协同型安全域，无法由某一层单独解决，而要把治理层（组织权责、制度、HR 协同）、终端与主机层（设备与权限清点）、数据与应用层（DLP 与工艺防泄密）串成一条「人—权限—数据」的链。其防护对象是「人的流动」这一制造业最不可控的变量：离职、转岗、外包、实习四类场景各有风险节奏，需以前后呼应的闭环而非点状告警应对，技术抓手是「行为基线 + 异常检测」。","threats":["离职意向期批量下载、深夜拷贝图纸与核心库——制造业最高发的泄露场景","离职当日账号未及时冻结、设备与介质未清查，权限随人而走","转岗后旧权限未回收、新岗位已获授权，形成权限叠加与越权访问","外包与实习人员权限过大、账号共享、设备带入带出无管控","内部人慢速、小批量外传，单次动作均不触发告警，长期累积成重大泄露"],"failureMode":"若无人员流动的闭环管控，核心工艺会随「人走」而流失：离职意向期的批量下载不被识别、离职当日权限不回收、外包与实习人员权限泛滥，内部人可长期慢速外传而不触发任何告警；事件发生后既无行为基线也无跨域日志，无法判断是谁、在何时、以何方式带走了什么。","assets":["人员账号与权限","终端设备与移动介质","行为与访问日志","离职/转岗工单","外发与打印记录"],"priority":"P1","maturity":"一期协同落地","tags":["人员流动","事前事中事后","行为基线","异常检测","跨域协同"],"goals":[{"t":"事前把权限收到最小","kpi":"关键岗位 100% 按岗最小化授权"},{"t":"事中让高危行为看得见","kpi":"批量下载/夜间拷贝/异常打印预警响应 ≤15 分钟"},{"t":"事后权限及时回收","kpi":"离职/转岗账号与权限回收及时率 100%"},{"t":"四类场景全覆盖","kpi":"离职、转岗、外包、实习场景管控覆盖率 100%"}],"functions":[{"name":"事前最小化授权与保密约束","desc":"入职/在岗即签保密协议与竞业条款，按岗位授权、权限最小化，从源头收紧暴露面","prio":"P0"},{"name":"事中高危行为预警","desc":"对批量下载、夜间拷贝、异常打印、非工作时段访问核心库等行为实时预警，收紧外发审批、及时账号降权","prio":"P0"},{"name":"事后权限回收与清查","desc":"离职当日冻结账号、清查设备与介质、回收权限、审计复盘，必要时司法取证","prio":"P0"},{"name":"行为基线与异常检测","desc":"为每个岗位建立正常行为画像，偏离即告警，识别内部人慢速外传与 AI 攻击者长时间驻留","prio":"P0"},{"name":"四类场景风险画像","desc":"针对离职、转岗、外包、实习分别定义风险节奏与管控动作","prio":"P1"},{"name":"HR—身份—数据事件打通","desc":"把 HR 工单、身份变更与 DLP/访问事件串联，让「人—权限—数据」可关联追溯","prio":"P1"}],"stack":[{"scenario":"行为分析 / 异常检测","choice":"岗位行为基线 + UEBA","products":"深信服、奇安信（UEBA 能力）"},{"scenario":"身份与权限治理","choice":"统一身份 + 按岗授权 + 权限回收","products":"IGA/IAM + 统一身份平台"},{"scenario":"外发与终端管控","choice":"DLP + 外发审批 + U 盘分档","products":"亿赛通、联软、溢信 IP-guard"},{"scenario":"特权与账号回收","choice":"账号生命周期自动化","products":"堡垒机 / PAM 联动 HR 流程"},{"scenario":"跨域事件关联","choice":"日志汇聚与关联分析","products":"SIEM / 态势感知平台"}],"roadmap":[{"phase":"1","title":"事前收权","desc":"保密协议与竞业条款落地、按岗授权、权限最小化"},{"phase":"2","title":"事中预警","desc":"建立岗位行为基线，上线批量下载/夜间拷贝/异常打印预警"},{"phase":"3","title":"事后闭环","desc":"离职/转岗自动化权限回收、设备与介质清查、审计复盘"},{"phase":"4","title":"跨域运营","desc":"打通 HR—身份—数据事件链，持续复盘与规则调优"}],"pitfalls":["只做「离职后回收权限」，漏掉最高发的「离职意向期批量下载」场景","账号与权限孤岛：HR、AD 与业务系统不同步，离职当天账号仍可正常使用","外包/实习人员权限按正式员工配置，缺乏到期自动回收与设备管控","缺乏行为基线，告警噪声过大，真正的慢速外传被淹没在误报之中"],"methodSteps":["事前：保密协议、竞业条款、权限最小化、按岗授权","事中：高危行为预警（批量下载、夜间拷贝、异常打印、非工作时段访问核心库）、外发审批收紧、账号降权","事后：账号及时冻结、设备与介质清查、权限回收、审计复盘、必要时司法取证","行为基线 + 异常检测：为每个岗位建立正常行为画像，偏离即告警","打通 HR—身份—数据事件链，让「人—权限—数据」可关联追溯"],"kpis":["离职/转岗权限回收及时率 100%","高危行为预警响应 ≤15 分钟","四类场景管控覆盖率 100%","关键岗位行为基线覆盖率 100%","内部人泄密事件年均下降"],"compliance":[{"std":"《数据安全法》","item":"重要数据访问权限管控、异常访问监测与事件可追溯"},{"std":"《个人信息保护法》","item":"员工个人信息、行为数据的合规采集与告知保护"},{"std":"等保 2.0 三级","item":"账号与权限管理、最小权限、审计留痕、权限及时回收"},{"std":"上市内控","item":"岗前保密、三权分立、人员权限变更留痕"}],"related":[{"id":"g1"},{"id":"d9"},{"id":"d11"},{"id":"d12"},{"id":"d10"}]},{"id":"d13","code":"域 13","name":"支付安全","layer":"L5","color":"#eb5757","oneLiner":"2026 全球金融 AI 攻击的主战场：以「防篡改 + 强鉴权 + 可熔断」守住企业侧 ERP/OA 与银企直联通道，让被渗透不等于资金失守。","positioning":"支付安全是数据与应用层的资金防线，覆盖采购付款、电商零售收款、财务资金系统与银企直联。2026 年的金融 AI 攻击潮把这一域推到最前线：攻击者不直接攻破银行核心系统，而是从企业侧 ERP/OA 的「侧门」潜入，篡改代码后经银企直联通道下发虚假划款指令。因此本域的设计已从「防数据外泄」升级为「防篡改 + 强鉴权 + 可熔断」——不仅保护静态数据，更要保护动态的交易指令本身。","threats":["企业侧 ERP/OA（金蝶/用友等）被 AI 自动化扫描攻破后篡改代码，下发虚假划款指令","银企直联通道被冒用：绕过银联、直连银行账户系统，被冒充企业下发未授权指令","资金主机被控制后，攻击者借直联通道向银行发令，资金被非法划转","大额资金被非法划转、密钥与口令泄露，单个企业损失可达数百万元","攻击者用 AI Agent 长时间驻留、横向移动，从外围系统潜伏到资金主机"],"failureMode":"若无本域防护，攻击者可从企业侧外围系统（ERP/OA）迂回进入内网、横向移动至资金主机、篡改交易代码并经银企直联通道下发虚假划款指令：由于通道「合法」、指令「看似真实」，资金可在无人察觉中被划走。事后因缺乏全链路日志与签名校验，无法判断哪一环节被篡改、损失难以追回，也无法满足上市内控的审计留痕要求。","assets":["银企直联主机与通道","资金/财务系统","ERP / OA 外围系统","硬件加密机（HSM）与密钥","划款指令与审批流","银行卡受理系统 / 支付接口"],"priority":"P0","maturity":"一期优先落地","tags":["银企直联","PCI DSS 4.0","HSM","双人复核","限额熔断"],"goals":[{"t":"关键交易防篡改","kpi":"关键交易代码与划款指令 100% 完整性校验与签名"},{"t":"通道与指令强鉴权","kpi":"银企直联指令验签率 100%、双向认证全覆盖"},{"t":"异常交易可熔断","kpi":"异常交易实时告警 ≤5 分钟并支持自动熔断"},{"t":"全流程可追溯","kpi":"资金操作审计留痕率 100%，满足上市内控"}],"functions":[{"name":"ERP/OA 侧门加固","desc":"把 ERP、OA 等外围系统纳入 WAF/API 防护与漏洞管理，高危漏洞 48 小时闭环，防止攻击者从「侧门」潜入","prio":"P0"},{"name":"银企直联专项管控","desc":"直联通道与银行做双向认证；划款指令加签、验签；通道 IP/MAC 白名单，防通道被冒用","prio":"P0"},{"name":"资金主机加固隔离","desc":"资金主机微隔离 + 堡垒机 + 全操作录屏，禁止互联网直连，切断横向移动路径","prio":"P0"},{"name":"HSM 密钥保护","desc":"接入硬件加密机保护密钥，口令/证书托管，防密钥泄露导致长期仿冒","prio":"P0"},{"name":"大额双人复核与限额熔断","desc":"大额支付双人复核、限额与熔断，指令与审批流强绑定，异常交易实时告警并自动熔断","prio":"P0"},{"name":"全流程审计留痕","desc":"从 OA/ERP 到直联端到划款指令的全链路日志留痕，满足上市内控与事件取证","prio":"P1"}],"stack":[{"scenario":"资金 / 密钥保护","choice":"硬件加密机（HSM）+ 国密算法","products":"三未信安、江南天安（HSM）"},{"scenario":"应用防护 / API 安全","choice":"WAF + API 防护 + 漏洞管理","products":"长亭雷池、深信服、阿里云 WAF"},{"scenario":"内网横向遏制","choice":"工作负载级微隔离","products":"青藤云、深信服"},{"scenario":"特权访问 / 主机","choice":"堡垒机 + PAM + 操作录屏","products":"堡垒机 / PAM 平台"},{"scenario":"数据审计","choice":"数据库审计与防火墙","products":"安华金和、美创"}],"roadmap":[{"phase":"1","title":"合规与盘点","desc":"对齐 PCI DSS 4.0 基线，梳理支付/资金资产与暴露面"},{"phase":"2","title":"通道加固","desc":"银企直联双向认证、指令加签验签、通道 IP/MAC 白名单"},{"phase":"3","title":"主机与密钥","desc":"资金主机微隔离 + 堡垒机录屏 + HSM 密钥保护"},{"phase":"4","title":"熔断与演练","desc":"大额双人复核、限额熔断、异常告警联动，预置并演练 SOP-5"}],"pitfalls":["只保护银行侧而忽视企业侧外围系统——攻击者正是从 ERP/OA「侧门」进来，外围才是主战场","划款指令未与审批流强绑定，被篡改后仍可「合法」下发，事后无从分辨真伪","无限额与熔断机制，异常交易往往在发生后才被动处置、来不及止损","密钥与口令明文保存、无 HSM 托管，一次泄露即可支撑长期仿冒与划款"],"methodSteps":["把 ERP/OA 外围系统纳入 WAF/API 防护与漏洞管理，高危漏洞 48 小时闭环，并做关键交易代码完整性校验与签名","银企直联走双向认证，划款指令加签验签，通道加 IP/MAC 白名单","资金主机微隔离 + 堡垒机全录屏，禁止互联网直连","大额支付双人复核、限额与熔断，指令与审批流强绑定","接入 HSM 保护密钥，全流程审计留痕，异常交易实时告警并自动熔断","预置 SOP-5 资金异常划转流程并定期演练（发现→熔断→取证→止损→复盘上报）"],"kpis":["银企直联指令验签率 100%","高危漏洞 48 小时闭环率 100%","异常交易告警响应 ≤5 分钟","大额支付双人复核覆盖率 100%","资金操作审计留痕率 100%"],"compliance":[{"std":"PCI DSS 4.0","item":"加密（3.3.2/3.3.3）、防钓鱼（5.4.1）、支付页面脚本管理（6.4.3）、密码长度与 90 天轮换（8.3.6/8.3.10.1）、内部漏洞扫描与渗透测试（要求 11）"},{"std":"等保 2.0 三级","item":"账户口令策略（长度≥12、90 天轮换）、双因素认证、审计留痕、国密加密（SM2/SM3/SM4）"},{"std":"上市内控","item":"三权分立、特权操作录屏、资金审批留痕、日志防篡改"},{"std":"IATF 16949 CSR / TISAX","item":"客户资金与交易数据保护、供应商支付合规、应急计划条款"}],"related":[{"id":"d6"},{"id":"d10"},{"id":"d7"},{"id":"d14"},{"id":"d16"}]},{"id":"d14","code":"域 14","name":"SOC / SIEM 态势感知与日志","layer":"OPS","color":"#17a2b8","oneLiner":"体系的「免疫中枢」：以 SIEM/态势感知汇聚网络、终端、主机、应用、身份、云与 AI 的多源日志，把孤立告警关联成攻击链，让「看不见」变成「看得见、追得到、处置得了」。","positioning":"SOC/SIEM 是运营层横向贯通的检测与响应中枢。它以多源日志为原料，接入网络设备、安全设备、主机、数据库、应用、身份、云、DLP、AI 网关，做关联分析与威胁狩猎，并以 SOAR 联动处置。在 AI Agent 长时间驻留、慢速多阶段攻击面前，行为基线与关联分析是发现潜伏的关键。本域的运营成熟度目标不是告警数量，而是「从告警到处置的闭环时长」。","threats":["设备买得多、告警无人处置：海量告警缺少关联与优先级，真实攻击被淹没","AI Agent 长时间驻留（如案例中连续活动 54 小时）、慢速多阶段攻击逃逸传统规则检测","日志留存不足 12 个月或本身可被篡改，无法满足上市审计与事件取证","跨设备时间源不统一，日志无法关联，攻击链还原失败","三级系统缺少具备流量回溯能力的探针，事后无法回溯取证"],"failureMode":"若无本域，攻击者可在内网长时间潜伏而无人察觉——2026 年案例中 AI Agent 曾连续活动 54 小时、生成 2,000+ 攻击模板、触及 1,560 万条记录；告警无人处置、日志不可信，事件发生后既说不清攻击链，也无法向监管、客户与资本举证。","assets":["网络与安全设备日志","终端/主机日志","数据库与特权操作日志（堡垒机）","应用与身份认证日志","DLP 事件与门禁/视频（物理域）日志","云与 AI 网关日志"],"priority":"P0","maturity":"一期打底、持续运营","tags":["SIEM","态势感知","关联分析","威胁狩猎","SOAR","日志留存","防篡改"],"goals":[{"t":"把孤立告警关联成攻击链","kpi":"关联规则覆盖攻击链关键节点"},{"t":"多源日志全量接入并留痕","kpi":"关键日志接入率 100%，留存≥12 个月"},{"t":"从告警到处置形成闭环","kpi":"高危告警闭环时长以小时计，而非看告警数量"},{"t":"日志可信可举证","kpi":"日志防篡改（WORM/区块链存证），支撑审计与取证"}],"functions":[{"name":"多源日志接入","desc":"汇聚网络设备、安全设备、主机、数据库、应用、身份、云、DLP、AI 网关日志，统一时间源（NTP）","prio":"P0"},{"name":"关联分析与攻击链还原","desc":"把孤立告警关联成攻击链，如「OA 异常登录 → 代码文件被改 → 银企直联端发指令」","prio":"P0"},{"name":"威胁狩猎","desc":"主动假设已被入侵、寻找潜伏痕迹，检测「AI Agent 长时间驻留」与慢速多阶段攻击","prio":"P1"},{"name":"SOAR 联动处置","desc":"告警自动触发封禁、隔离、工单，与 EDR、防火墙联动闭环","prio":"P0"},{"name":"日志留存与防篡改","desc":"日志留存≥12 个月，WORM/区块链存证，满足上市审计留痕与事件取证","prio":"P0"},{"name":"流量回溯探针","desc":"三级系统部署具备流量回溯能力的探针，支撑事后回溯与取证","prio":"P1"}],"stack":[{"scenario":"态势感知 / SIEM","choice":"看日志接入广度 + 关联规则与 AI 检测能力 + 与 EDR/防火墙/SOAR 联动 + 威胁情报质量","products":"奇安信态势感知、深信服 SIP、绿盟、安恒 AiLPHA"},{"scenario":"国际可选","choice":"生态成熟、查询分析能力强","products":"Splunk"},{"scenario":"SOAR 联动处置","choice":"与 EDR/防火墙/工单系统联动，自动封禁隔离","products":"以联动能力为选型关键"},{"scenario":"日志防篡改","choice":"WORM 或区块链存证，保证日志不可篡改","products":"对象锁、存证平台"}],"roadmap":[{"phase":"1","title":"日志接入打底","desc":"明确日志范围与最低字段，统一 NTP 时间源，完成多源日志接入"},{"phase":"2","title":"关联与检测","desc":"以攻击链为线索建立关联规则与 AI 检测，覆盖关键节点"},{"phase":"3","title":"联动处置","desc":"接入 SOAR，告警自动封禁/隔离/工单，与 EDR/防火墙联动"},{"phase":"4","title":"守运营与防篡改","desc":"落实日志留存≥12 个月与防篡改存证，以闭环时长持续优化运营"}],"pitfalls":["以告警数量衡量运营成效是误区，真正的目标是「从告警到处置的闭环时长」","未统一 NTP 时间源会导致跨设备日志无法关联，攻击链还原失败","日志留存不足 12 个月或可被篡改，事件取证与上市审计都无法举证","只接入安全设备而漏掉 DLP、身份、门禁、AI 网关等日志，攻击链会出现断点"],"methodSteps":["先定日志范围与最低字段（时间戳、源/目的、账号、操作、结果、资产标识），再谈平台选型","统一 NTP 时间源，保证跨设备日志可关联","以攻击链为线索组织关联规则，而非按设备堆规则","用行为基线与威胁狩猎覆盖「长时间、低速、多阶段」的 AI 攻击","以 SOAR 把告警接到处置动作，形成闭环并度量闭环时长"],"kpis":["日志留存≥12 个月","关键日志接入率 100%","高危告警闭环时长以小时计","关联规则覆盖攻击链关键节点","重大活动期每 4 小时出具态势报告"],"compliance":[{"std":"等保 2.0 三级","item":"日志留存 12 个月、部署具备流量回溯能力的探针、审计留痕"},{"std":"上市内控","item":"日志不可篡改（WORM/区块链存证）、操作可追溯"},{"std":"数据安全法","item":"重要数据操作日志留存与事件取证"}],"related":[{"id":"d8"},{"id":"d10"},{"id":"d13"},{"id":"ai3"},{"id":"g3"}]},{"id":"d15","code":"域 15","name":"备份与容灾","layer":"OPS","color":"#17a2b8","oneLiner":"体系的「恢复底牌」：用 3-2-1-1-0 原则把数据副本分散到多种介质与异地，并留一份离线/不可变副本，让勒索软件攻破主网也删不掉最后一条活路。","positioning":"备份与容灾是运营层横向的恢复能力，采用行业先进实践 3-2-1-1-0 原则构建：3 份副本、2 种介质、1 份异地、1 份离线/不可变、0 错误。它是应对勒索软件的最后防线——当主网被攻破，只有离线/不可变副本能保证不被加密或删除。其价值不在于「做了多少次备份」，而在于「能否在需要时立即可信地恢复」，因此必须坚持定期恢复演练。","threats":["勒索软件专挑备份下手：在线备份随主网一并被加密，恢复无路","仅依赖系统级快照：快照若在勒索活跃期触发同样会被加密，无法作为最后防线","备份从未做恢复验证，真需要时才发现不可用（「备份存在≠备份可信」）","火灾、洪水等物理灾难导致单点副本全部损毁","恢复超时，业务损失随停机时间成倍放大"],"failureMode":"若无本域或只做在线备份，勒索攻击会同时加密生产数据与备份，企业被迫支付赎金或长期停摆；恢复演练缺位时，即便有备份也无法在 RTO<1 小时、RPO<5 分钟内恢复核心系统，事故损失成倍放大。","assets":["生产数据库与核心系统数据","文件服务器/NAS 数据","虚拟化平台与系统镜像","离线/不可变备份副本","异地备份副本"],"priority":"P0","maturity":"一期优先落地","tags":["3-2-1-1-0","离线备份","不可变","异地灾备","恢复演练","RTO/RPO"],"goals":[{"t":"让最后一份副本删不掉","kpi":"关键数据具备 1 份离线/不可变副本"},{"t":"满足恢复时效","kpi":"核心系统 RTO<1 小时、RPO<5 分钟"},{"t":"防范区域性灾难","kpi":"重要数据异地备份（同城≥30km、跨省市≥100km）"},{"t":"备份经恢复验证可用","kpi":"定期恢复演练，做到 0 错误"}],"functions":[{"name":"3-2-1-1-0 副本体系","desc":"3 份副本（1 生产 + 2 备份）、2 种介质（如磁盘阵列 + 磁带库/对象存储）、1 份异地、1 份离线/不可变、0 错误","prio":"P0"},{"name":"离线/不可变备份","desc":"物理断开或 WORM/对象锁，确保主网被攻破也无法加密或删除最后副本","prio":"P0"},{"name":"异地灾备","desc":"同城≥30km、跨省市≥100km，防火灾、洪水等物理灾难","prio":"P0"},{"name":"文件级/逻辑级独立备份","desc":"不能仅依赖系统级快照，须以文件级/逻辑级独立备份作为最后防线","prio":"P1"},{"name":"恢复演练","desc":"定期恢复演练，验证备份可信与 RTO/RPO 达标","prio":"P0"}],"stack":[{"scenario":"介质组合","choice":"2 种介质避免单一介质故障","products":"磁盘阵列 + 磁带库/对象存储"},{"scenario":"离线/不可变","choice":"物理断开或 WORM/对象锁，应对勒索的关键","products":"不可变存储、对象锁"},{"scenario":"异地灾备","choice":"同城/跨省市副本，防范区域性灾难","products":"同城≥30km、跨省市≥100km"},{"scenario":"恢复验证","choice":"以恢复可用性为选型标准，而非备份频率","products":"随备份平台配套的恢复验证能力"}],"roadmap":[{"phase":"1","title":"梳理与定标","desc":"明确需备份的核心系统与数据，定义 RTO/RPO 目标"},{"phase":"2","title":"副本体系落地","desc":"按 3-2-1-1-0 落地，建立离线/不可变与异地副本"},{"phase":"3","title":"恢复验证","desc":"开展定期恢复演练，验证备份可信与恢复时效达标"},{"phase":"4","title":"常态化运营","desc":"把恢复演练做成制度化常态动作，持续巡检副本可用性"}],"pitfalls":["仅依赖系统级快照存在重大风险——快照若在勒索活跃期触发同样会被加密，需配合文件级/逻辑级独立备份","把「做了多少次备份」当成效，却从未验证过能否恢复——备份的价值在于能否在需要时立即可信地恢复","备份与生产在同一网络或同一介质，主网被攻破时备份一并被加密或删除","缺少异地副本，一次火灾或洪水即可让全部副本损毁"],"methodSteps":["先定 RTO/RPO 目标（核心系统 RTO<1h、RPO<5min），再设计副本体系","按 3-2-1-1-0 落地：3 副本、2 介质、1 异地、1 离线/不可变、0 错误","离线/不可变副本物理断开或加对象锁，确保不被加密与删除","不能只靠系统级快照，须配合文件级/逻辑级独立备份","坚持定期恢复演练，把「敢不敢信这份备份」变成可验证的事实"],"kpis":["核心系统 RTO<1 小时、RPO<5 分钟","关键数据离线/不可变副本覆盖率 100%","异地备份距离达标（同城≥30km、跨省市≥100km）","恢复演练按期执行、恢复成功率 100%","副本可用性巡检覆盖全部核心系统"],"compliance":[{"std":"等保 2.0 三级","item":"重要数据异地备份（同城≥30km、跨省市≥100km）"},{"std":"数据安全法","item":"重要数据备份与恢复，保障数据可用性"},{"std":"上市内控","item":"核心系统恢复能力与演练记录留痕"}],"related":[{"id":"d16"},{"id":"d14"},{"id":"d10"},{"id":"g3"}]},{"id":"d16","code":"域 16","name":"应急响应","layer":"OPS","color":"#17a2b8","oneLiner":"体系的「免疫反应」：以 PICERL 六阶段 SOP 和 7×24 团队，在勒索、数据泄露、账号失陷、AI 泄露、资金异常划转发生时，把「止不住」变成「止得住、恢复得了、复盘得清」。","positioning":"应急响应是运营闭环的最后一环，按 PICERL（准备—识别—遏制—根除—恢复—复盘）六阶段建立 SOP，组建 7×24 专职应急团队。等保新规要求三级系统每半年≥1 次实战化演练，覆盖数据泄露、勒索软件场景。核心 SOP 覆盖勒索软件、核心数据泄露、账号失陷/远程接入入侵、AI 数据泄露、资金异常划转五类场景。多数企业的真实差距不在「有没有预案」，而在「有没有在压力下跑通过一遍」。","threats":["勒索软件加密核心系统，若无预案将长时间停摆","核心数据泄露后无法快速判定泄露范围、密级与合规上报义务","账号失陷/远程接入入侵后横向移动未被及时切断","AI 数据泄露：Prompt、RAG 检索或 Agent 调用携走核心数据","资金异常划转：攻击者借银企直联通道下发虚假划款指令","应急预案停留在纸面，从未经过实战演练"],"failureMode":"若无本域，攻击发生后企业既止不住（无遏制、无熔断）、恢复慢（超出 RTO）、又说不清（无取证与复盘）；在 2026 年 29 分钟突破、长时间驻留的攻击节奏下，损失成倍放大，且无法向监管、客户与资本举证。","assets":["应急预案与 SOP 库","7×24 应急团队与通讯录","取证与日志回溯能力","不可变备份（恢复源）","合规上报与客户告知流程"],"priority":"P0","maturity":"一期优先落地","tags":["PICERL","7×24","实战演练","SOP","熔断止付","取证复盘"],"goals":[{"t":"建立六阶段应急机制","kpi":"PICERL 全流程 SOP 覆盖核心场景"},{"t":"专职团队随时响应","kpi":"7×24 应急团队到位、响应及时"},{"t":"实战演练常态化","kpi":"每半年≥1 次实战化演练，覆盖勒索与数据泄露"},{"t":"快速识别与遏制","kpi":"告警后 15 分钟内确认失陷范围"}],"functions":[{"name":"勒索软件应急（SOP-1）","desc":"15 分钟内确认失陷范围，隔离主机、断开网段、冻结账号并保留镜像，修复入口后从不可变/离线备份恢复核心系统（RTO<1h），72 小时内出根因报告","prio":"P0"},{"name":"核心数据泄露应急（SOP-2）","desc":"由 DLP/异常行为告警确认泄露范围与密级，冻结外发通道、锁定账号与终端，日志回溯+水印溯源+终端取证，判定是否触发合规上报","prio":"P0"},{"name":"账号失陷/远程接入入侵（SOP-3）","desc":"强制下线并重置凭证、核查横向移动痕迹、收紧零信任策略、启用条件访问、排查是否有 AI Agent 驻留","prio":"P0"},{"name":"AI 数据泄露（SOP-4）","desc":"定位泄露的 AI 工具/应用，撤销其数据访问授权，清理会话与向量库，评估泄露内容密级","prio":"P1"},{"name":"资金异常划转（SOP-5）","desc":"发现异常交易后立即暂停银企直联通道、冻结账户与主机，回溯「OA/ERP → 直联端 → 划款指令」全链路，联系银行止付、启动资金追回","prio":"P0"}],"stack":[{"scenario":"应急流程与组织","choice":"PICERL 六阶段 SOP + 7×24 专职值班","products":"流程制度 + 值班机制"},{"scenario":"取证与回溯","choice":"日志回溯、水印溯源、终端取证","products":"依托域 14 日志与 DLP 能力"},{"scenario":"恢复","choice":"从不可变/离线备份恢复，先恢复核心系统","products":"依托域 15 备份与容灾"},{"scenario":"AI 赋能应急","choice":"AI 辅助告警降噪、研判与报告生成，高风险动作保留人工确认","products":"奇安信、深信服、微步在线"}],"roadmap":[{"phase":"1","title":"预案与团队","desc":"建立 PICERL 六阶段 SOP、7×24 应急团队与通讯录"},{"phase":"2","title":"能力就位","desc":"打通检测（域 14）与恢复（域 15）能力，构建取证与回溯"},{"phase":"3","title":"实战演练","desc":"每半年≥1 次实战化演练，覆盖勒索、数据泄露等场景"},{"phase":"4","title":"闭环复盘","desc":"以演练与真实事件复盘持续迭代 SOP，明确人机权责边界"}],"pitfalls":["预案停留在纸面、从未在压力下跑通一遍——差距不在「有没有预案」，而在「有没有演练过」","关键通道无熔断机制（如银企直联、资金通道），事件发生时止不住资金外流","缺少取证与日志回溯能力，事件后说不清攻击链，也无法对外举证","AI 高风险动作（断网、封禁核心账号、暂停资金通道）应保留人工确认，避免误伤业务"],"methodSteps":["按 PICERL 六阶段组织：准备—识别—遏制—根除—恢复—复盘，逐场景成 SOP","识别要快：EDR/SIEM 告警后 15 分钟内确认失陷范围","遏制要狠：隔离受感染主机、断开网段、冻结相关账号，保留证据镜像","恢复要可信：从不可变/离线备份恢复，先恢复核心系统（RTO<1h）","复盘要闭环：72 小时内出具根因与整改报告，同步合规上报","关键通道设熔断：资金异常时立即暂停银企直联通道并联系银行止付"],"kpis":["告警后 15 分钟内确认失陷范围","每半年≥1 次实战化演练","勒索事件 72 小时内出具根因报告","核心系统恢复 RTO<1 小时","7×24 应急团队响应到位"],"compliance":[{"std":"等保 2.0 三级","item":"每半年≥1 次实战化演练，覆盖数据泄露、勒索软件场景"},{"std":"数据安全法 / 个保法","item":"数据泄露影响评估、合规上报与客户告知"},{"std":"IATF 16949 CSR","item":"应急计划条款（如条款 6.1.2.3 应急计划）"},{"std":"上市内控","item":"网络安全事件信息披露流程、取证与复盘留痕"}],"related":[{"id":"d14"},{"id":"d15"},{"id":"d13"},{"id":"ai3"}]},{"id":"ai1","code":"专项 A1","name":"AI 使用管控","layer":"AI","color":"#9b51e0","oneLiner":"AI 安全的第一道防守面：以 AI-BOM 台账看清「谁在用 AI、用什么 AI」，以 AI 网关与 AI 专属 DLP 管住「什么数据进了模型」，让员工在受控通道中提效，而非随手把核心数据送出门。","positioning":"AI 使用管控是企业「自己用 AI」时的安全面，针对 OWASP LLM Top 10（2025 版）中与使用环节最相关的风险（提示词注入、敏感信息泄露、过度权限、系统提示词泄露、向量库弱点、无限消耗）。本域的核心认知是：泄露多发生在「使用过程」而非「模型训练」——主流厂商的企业级 API 并不用客户数据训练模型，真实泄露来自 Prompt 带了什么、RAG 检索出了什么、Agent 调了什么工具、日志记了什么、输出又传给了谁。本域以 AI-BOM 台账看清使用面、以 AI 网关/AI 防火墙在流量侧拦截、以 AI 专属 DLP 在入模前脱敏、以数据分级分流与浏览器层管控收口，从源头压制影子 AI、私有化推理裸奔与 AI 应用过度授权三大隐患。","threats":["影子 AI 泛滥：70% 以上企业存在未经批准的 AI 工具，员工把工艺参数、图纸描述作为提示词粘进公有云大模型","私有化推理框架「裸奔」：近九成 Ollama 类服务未设访问控制，一旦暴露即被读取","AI 应用过度授权：如云盘 File Picker 漏洞导致全盘文件暴露","提示词注入（LLM01）：恶意文档诱导模型越权、绕过安全约束","敏感信息泄露（LLM02）与系统提示词泄露（LLM07）：核心数据被 AI 记忆，密钥与权限规则被套出","向量库弱点（LLM08）与无限消耗（LLM10）：RAG 召回越权文档、上下文串扰，Token 成本失控、算力被劫持"],"failureMode":"若缺本域管控，企业将既看不清「谁在用 AI、用什么 AI」，也管不住「什么数据进了模型」；一次 10 分钟的 AI 提效提问即可造成十年积累的核心数据外泄，影子 AI 与过度授权应用在暗处持续搬运数据而无从审计——「看不见就管不住」。","assets":["AI-BOM 资产台账（AI 工具、模型、API 调用）","Prompt 与对话/会话数据","员工可访问的业务数据与云盘文件","AI 网关与浏览器侧策略","数据分级分流规则集"],"priority":"P0","maturity":"一期优先落地","tags":["影子AI","AI-BOM","AI网关","AI-DLP","数据分流"],"goals":[{"t":"看清 AI 使用面","kpi":"已批准与影子 AI 资产台账覆盖率 100%"},{"t":"管住数据进模型","kpi":"进入模型的 Prompt 100% 经 AI-DLP 检测与最小化"},{"t":"分级分流可控","kpi":"可进公有云/仅专有云/禁入 AI 的数据 100% 有明确规则"},{"t":"压制影子 AI","kpi":"发现的影子 AI 全部纳入管控并闭环处置"}],"functions":[{"name":"AI 资产发现与台账（AI-BOM）","desc":"盘点员工在用的 AI 工具、下载的模型、应用调用的 API，区分「已批准/影子 AI」","prio":"P0"},{"name":"AI 网关 / AI 防火墙","desc":"在流量侧监控员工与 AI 工具的交互，基于意图实施策略控制、阻断敏感数据外发","prio":"P0"},{"name":"AI 专属 DLP","desc":"识别 Prompt 中的身份证号、手机号、客户名、合同号、源代码密钥并在进入模型前脱敏，只保留完成任务所需的最小信息","prio":"P0"},{"name":"数据分级 + 分流","desc":"明确哪些数据可进公有云模型、哪些只在专有云/私有化处理、哪些禁止进入任何生成式 AI","prio":"P0"},{"name":"浏览器层管控","desc":"浏览器已成 AI 交互与数据流转核心入口，构建浏览器侧 AI 交互安全监控与策略管控","prio":"P1"}],"stack":[{"scenario":"员工 AI 使用安全（AI 防火墙）","choice":"流量侧意图识别与敏感数据阻断","products":"奇安信、深信服大模型安全护栏、Zenity、WitnessAI、Prompt Security"},{"scenario":"AI-DLP / 数据脱敏","choice":"Prompt 敏感信息检测与入模前脱敏","products":"天空卫士 AI-DLP、微软 Purview"},{"scenario":"AI 资产发现","choice":"AI-BOM 盘点 + CASB 扩展","products":"AI-BOM 类工具、CASB 扩展"},{"scenario":"浏览器层 AI 管控","choice":"浏览器侧 AI 交互监控与策略收口","products":"需与浏览器安全/上网行为管理联动（能力要求）"}],"roadmap":[{"phase":"1","title":"盘点与分级","desc":"AI-BOM 扫描发现已用/影子 AI，制定数据分级分流规则"},{"phase":"2","title":"网关与 DLP","desc":"部署 AI 网关/AI 防火墙与 AI 专属 DLP，Prompt 敏感信息脱敏上线"},{"phase":"3","title":"浏览器与分流","desc":"浏览器层 AI 交互管控，按分级分流落地「可进/受限/禁入」"},{"phase":"4","title":"运营收敛","desc":"持续发现新增影子 AI，迭代策略、降低误拦"}],"pitfalls":["只禁不导——一刀切封禁会让员工绕道个人设备与私人账号，影子 AI 更隐蔽","只统计获批工具而漏掉影子 AI，正是「看不见就管不住」的根源","只做答案生成侧的审核，而不在 Prompt 进入模型前脱敏，敏感数据已被携带出去","忽视浏览器这一 AI 交互与数据流转的核心入口，管控留有缺口"],"methodSteps":["先看见再管控：用 AI-BOM 盘点员工在用的 AI 工具、下载的模型与应用调用的 API，区分已批准与影子 AI","流量侧拦截：在 AI 网关上基于意图实施策略控制，阻断敏感数据外发","Prompt 最小化：以 AI 专属 DLP 识别身份证号、手机号、客户名、合同号、源代码密钥并在入模前脱敏，只保留完成任务所需的最小信息","数据分级分流：明确哪些数据可进公有云模型、哪些仅专有云/私有化处理、哪些禁入任何生成式 AI","浏览器层收口：把浏览器作为 AI 交互与数据流转核心入口统一监控与策略管控"],"kpis":["AI 使用资产（含影子 AI）台账覆盖率 100%","进入模型的 Prompt 敏感信息脱敏率 100%","违规 AI 使用发现即闭环处置 ≤24h","数据分级分流规则覆盖全部核心数据类型"],"compliance":[{"std":"OWASP LLM Top 10（2025）","item":"LLM01 提示词注入、LLM02 敏感信息泄露、LLM06 过度权限、LLM07 系统提示词泄露、LLM08 向量库弱点、LLM10 无限消耗"},{"std":"《数据安全法》","item":"数据分类分级、重要数据保护、全生命周期管控"},{"std":"《生成式人工智能服务管理暂行办法》（思路）","item":"生成式 AI 服务的数据来源与内容安全合规（限报告信息范围）"},{"std":"等保 2.0 三级","item":"访问控制、审计留痕、日志留存"}],"related":[{"id":"ai2"},{"id":"ai3"},{"id":"d12"},{"id":"x-people"}]},{"id":"ai2","code":"专项 A2","name":"私有化模型安全","layer":"AI","color":"#9b51e0","oneLiner":"自建/私有化大模型的加固清单：从「禁止未认证暴露」到「RAG 检索阶段权限过滤」，让私有化推理不裸奔、上下文不串扰、Agent 不越权。","positioning":"私有化模型安全针对自建/私有化部署的大模型与推理框架，把「裸奔」的推理服务与越权的 RAG/Agent 收敛进可控边界。近九成 Ollama 类服务未设访问控制，一旦暴露即被读取；提示注入可诱导模型越权，RAG 召回会带出越权文档，Agent 拥有超出任务所需的数据权限。本域以访问控制、输入输出防护、RAG 检索阶段权限过滤、上下文隔离、Agent 最小权限、密钥与提示词分离、成本与资源治理七项加固，使私有化 AI 既可用又可控。","threats":["私有化推理框架默认无鉴权、未认证暴露，服务一经暴露即被读取","提示注入（LLM01）：恶意输入诱导模型越权、绕过安全约束","RAG 越权召回：权限过滤若不前置于检索阶段，越权文档会被作为答案依据带出","上下文串扰：上一轮 A 客户数据被带到 B 客户（LLM08 向量库弱点）","Agent 过度权限（LLM06）：拥有超出任务所需的数据权限、可越权调用工具","密钥与提示词泄露（LLM07）及 Token/算力无限消耗（LLM10）"],"failureMode":"若缺本域加固，私有化推理服务将默认无鉴权暴露，越权文档被 RAG 召回、上下文跨客户串扰、Agent 越权调用工具、密钥与权限规则被提示词套出、Token 与算力被恶意消耗——而这些风险都发生在模型「使用过程」，一旦发生即难以回溯与止损。","assets":["自建/私有化大模型与推理框架（Ollama 类服务）","RAG 向量库与知识库","Agent 工具调用链","模型密钥与提示词","Token 与算力资源"],"priority":"P0","maturity":"一期优先落地","tags":["私有化推理","RAG权限过滤","上下文隔离","Agent最小权限","提示注入"],"goals":[{"t":"消除裸奔暴露面","kpi":"私有化模型服务零未认证暴露"},{"t":"RAG 越权可阻断","kpi":"越权文档召回事件为 0"},{"t":"Agent 收敛权限","kpi":"Agent 越权调用为 0"},{"t":"密钥不外泄、成本可控","kpi":"提示词中无密钥/权限规则泄露，Token 与算力受限额约束"}],"functions":[{"name":"访问控制","desc":"禁止未认证暴露、修复默认无鉴权，推理服务纳入身份与鉴权","prio":"P0"},{"name":"输入输出防护","desc":"提示注入过滤 + 输出敏感信息检测，双向约束模型行为","prio":"P0"},{"name":"RAG 检索阶段权限过滤","desc":"权限过滤必须在检索阶段而非答案生成后审核，从源头阻止越权文档进入上下文","prio":"P0"},{"name":"上下文隔离","desc":"按会话/用户隔离，防跨客户串扰","prio":"P1"},{"name":"Agent 最小权限","desc":"工具白名单，禁止越权调用","prio":"P0"},{"name":"密钥与提示词分离 + 成本治理","desc":"密钥、权限规则不写入提示词；限额与熔断，防无限消耗与算力劫持","prio":"P1"}],"stack":[{"scenario":"私有化模型加固","choice":"输入输出防护 + 提示注入过滤","products":"绿盟、安恒、LLM Guard（开源）"},{"scenario":"大模型安全护栏","choice":"Prompt 与输出的敏感信息检测","products":"奇安信、深信服大模型安全护栏"},{"scenario":"RAG 权限过滤","choice":"检索阶段权限过滤而非生成后审核","products":"私有化 RAG 平台 + 权限系统联动（能力要求）"},{"scenario":"密钥与密钥托管","choice":"密钥与提示词分离、HSM 托管","products":"三未信安、江南天安（HSM，国密）"}],"roadmap":[{"phase":"1","title":"暴露面收敛","desc":"禁止未认证暴露、修复默认无鉴权，堵住裸奔口"},{"phase":"2","title":"输入输出防护","desc":"上线提示注入过滤与输出敏感信息检测"},{"phase":"3","title":"RAG 与上下文","desc":"落实检索阶段权限过滤与会话/用户级上下文隔离"},{"phase":"4","title":"Agent 与治理","desc":"Agent 工具白名单最小权限、密钥分离、成本限额与熔断"}],"pitfalls":["在答案生成后审核而非在检索阶段过滤，越权文档此时已被召回为上下文","把密钥、权限规则写入提示词，一旦被套出即等于交出系统（LLM07）","Agent 默认拥有超出任务所需的数据权限（LLM06），越权调用无从拦截","私有化推理框架未设访问控制即暴露，近九成 Ollama 类服务处于裸奔状态"],"methodSteps":["访问控制先堵默认口：禁止未认证暴露、修复默认无鉴权","输入输出双向防护：提示注入过滤 + 输出敏感信息检测","RAG 权限过滤前置：在检索阶段完成权限校验，而非答案生成后审核","上下文隔离：按会话/用户隔离，防跨客户串扰","Agent 最小权限：工具白名单，禁止越权调用","密钥与提示词分离 + 成本治理：密钥/权限规则不写入提示词，限额与熔断防无限消耗与算力劫持"],"kpis":["私有化模型服务零未认证暴露","越权 RAG 召回事件为 0","Agent 越权调用为 0","提示词中无密钥/权限规则泄露","Token 成本与算力消耗受限额约束"],"compliance":[{"std":"OWASP LLM Top 10（2025）","item":"LLM01 提示词注入、LLM06 过度权限、LLM07 系统提示词泄露、LLM08 向量库弱点"},{"std":"《数据安全法》","item":"重要数据分级管控、访问控制"},{"std":"等保 2.0 三级","item":"访问控制、主机加固、审计留痕"},{"std":"《密码法》/国密","item":"SM2/SM3/SM4、密钥管理（HSM 托管）"}],"related":[{"id":"ai1"},{"id":"ai3"},{"id":"d10"},{"id":"d7"}]},{"id":"ai3","code":"专项 A3","name":"AI 攻击对抗","layer":"AI","color":"#9b51e0","oneLiner":"AI 安全的攻方一面：攻击门槛已坍塌——29 分钟突破、30 美元成本、54 小时驻留、多智能体协同；防御只能以快制快：修复快于扫描、检测覆盖慢速多阶段、关键通道被渗透也无法越权。","positioning":"AI 攻击对抗是 AI 安全「攻方」的一面：2026 年攻击潮证明，攻击者不再需要高超技术，而是用 AI 智能体完成侦察、漏洞发现、代码分析、攻击脚本生成、横向移动与持久驻留的全流程自动化。攻击门槛坍塌、突破极快、成本极低、规模化并发、长时间驻留、多智能体协同，使潜在攻击者数量激增。本域以「以快制快」为核心：修复快于扫描、检测覆盖慢速多阶段、关键通道被渗透也无法越权；并以 AI 赋能安全运营、划定人机权责边界，让防御用 AI 追上 AI。","threats":["攻击门槛坍塌：中低水平攻击者可借 AI 完成入侵（如「非黑客高手」借越狱 AI 智能体对欧洲金融发起 9 天攻击），潜在攻击者数量激增","突破极快：全球攻击突破时间缩短至 29 分钟、最快 27 秒，约 30% 漏洞在披露后 24 小时内被武器化","成本极低：CyberStrikeAI 5 天攻多家机构推理成本约 30 美元；国内演示 4 小时拿下银企直联主机、成本不足 1,000 元","规模化并发：单次可并行攻击多家目标，峰值同时渗透 30 家企业，两周消耗约 8 万元 API Token","长时间驻留：某案例中 Agent 连续活动 54 小时、生成 2,000+ 攻击模板与约 400 脚本、触及 1,560 万条记录","多智能体协同：Agent Swarm 分工协作，2026 年多起「人工智能体集群」攻击"],"failureMode":"若缺本域能力，企业将在「29 分钟突破、24 小时武器化、30 美元成本、54 小时驻留」的现实下失去时间与主动权——漏洞按周级修复必被利用，仅检测高速行为必漏掉慢速多阶段 Agent 攻击，只保护核心系统而忽视 ERP/OA/银企直联等外围侧门，则关键通道一旦被渗透即可能被越权操作，资金与数据双失。","assets":["银企直联与资金通道","ERP/OA 等外围业务系统","核心工艺与客户数据","SOC/SIEM/UEBA 检测能力","补丁与漏洞管理台账"],"priority":"P0","maturity":"一期优先落地","tags":["AI攻击范式","以AI防AI","慢速多阶段检测","熔断","人机权责"],"goals":[{"t":"修复快于扫描","kpi":"高危漏洞从 48 小时向小时级闭环压缩"},{"t":"检测覆盖慢速多阶段","kpi":"UEBA + 行为基线覆盖长时间、低速、多阶段攻击行为"},{"t":"关键通道零越权","kpi":"资金/图纸通道被渗透也无法越权操作"},{"t":"AI 赋能安全运营","kpi":"告警到处置的闭环时长持续下降"}],"functions":[{"name":"以 AI 检测对抗 AI 攻击","desc":"用 AI 关联分析还原跨系统攻击链，识别自动化扫描与利用","prio":"P0"},{"name":"慢速多阶段攻击检测","desc":"以 UEBA + 行为基线捕获长时间驻留与横向移动等「慢速、多阶段」行为","prio":"P0"},{"name":"小时级漏洞修复闭环","desc":"漏洞管理从「周」级压缩到「小时」级，快于攻击者扫描与武器化","prio":"P0"},{"name":"关键通道强鉴权与熔断","desc":"最小权限 + 强鉴权 + 熔断，使关键通道即使被渗透也无法越权","prio":"P0"},{"name":"AI 赋能安全运营","desc":"用大模型做告警降噪与事件摘要、辅助研判、威胁情报关联、策略生成与工单自动化","prio":"P1"},{"name":"人机权责边界","desc":"高风险动作（断网、封禁核心账号、暂停资金通道）保留人工确认，AI 仅做建议与预处置","prio":"P0"}],"stack":[{"scenario":"AI 赋能 SOC","choice":"告警降噪、事件摘要、研判、威胁情报关联、工单自动化","products":"奇安信、深信服、微步在线"},{"scenario":"AI 渗透测试（以 AI 防 AI）","choice":"以攻击者视角验证暴露面与漏洞","products":"腾讯云 AI 渗透测试、360、阿里云"},{"scenario":"慢速多阶段检测","choice":"UEBA + 行为基线，检测长时间低速驻留","products":"EDR/XDR 与 SOC/SIEM 联动（域 8.1 / 6.1）"}],"roadmap":[{"phase":"1","title":"缩短修复窗口","desc":"建漏洞台账、高危 48 小时闭环，并持续向小时级压缩"},{"phase":"2","title":"检测升级","desc":"以 UEBA + 行为基线覆盖慢速、多阶段、长时间驻留的 AI 攻击"},{"phase":"3","title":"关键通道加固","desc":"资金/图纸通道最小权限 + 强鉴权 + 熔断，做到被渗透也不失守"},{"phase":"4","title":"AI 赋能运营","desc":"AI 辅助分析 → 半自动处置 → 安全智能体自主响应，并划定人机权责边界"}],"pitfalls":["仍按「周」级修复漏洞，而攻击者已 24 小时内武器化、29 分钟突破","只检测高速暴力行为，漏掉长时间、低速、多阶段的 AI 攻击（如 54 小时驻留）","只保护核心系统而忽视外围侧门（ERP/OA/银企直联），攻击者恰恰从侧门潜入","让 AI 自主执行断网、封禁核心账号、暂停资金通道等高危动作而不设人工确认"],"methodSteps":["以快制快：把漏洞修复窗口压缩到小时级，快于攻击者的扫描与武器化速度","检测覆盖慢速多阶段：以 UEBA + 行为基线捕获长时间驻留与横向移动","关键通道「零信任化」：最小权限 + 强鉴权 + 熔断，做到即使被渗透也无法越权操作","AI 赋能运营：用大模型做告警降噪、事件摘要、研判、威胁情报关联与工单自动化","划定人机权责边界：高风险动作保留人工确认，AI 仅做建议与预处置","补齐「识别」与「恢复」短板：对应报告第 2.2 节矩阵中的空白格"],"kpis":["高危漏洞从 48 小时向小时级闭环压缩","慢速多阶段 AI 攻击检出能力持续提升（UEBA 覆盖）","关键资金/图纸通道越权操作拦截 100%","告警到处置的闭环时长持续下降","高危 AI 建议动作人工确认率 100%"],"compliance":[{"std":"OWASP LLM Top 10（2025）","item":"LLM10 无限消耗、LLM01 提示词注入（对抗面）"},{"std":"等保 2.0 三级","item":"高危漏洞 48 小时闭环、重大活动期每 4 小时态势报告、日志留存 12 个月"},{"std":"《数据安全法》","item":"重要数据保护、安全事件披露"},{"std":"上市内控","item":"网络安全事件信息披露、操作留痕"}],"related":[{"id":"ai1"},{"id":"ai2"},{"id":"d6"},{"id":"d13"},{"id":"d14"}]}];
+</script>
+
+<script>
+/* ============ 总览结构（层 → 卡片 → 目标域 id） ============ */
+const LAYERS = [
+  {code:"L1", name:"治理层", cls:"c1", border:"b1", color:"#6d5ce7", cards:[
+    {t:"安全组织与权责", id:"g1", chip:"治理", d:["决策层 · 管理层 · 执行层三级","三权分立（系统/安全/审计）· RACI"]},
+    {t:"制度体系", id:"g2", chip:"治理", d:["方针 — 办法 — 规程 — 记录 四层","安全左移 · 供应链安全 · 数据出境评估"]},
+    {t:"合规举证与审计留痕", id:"g3", chip:"治理", d:["等保/数据法/个保法/IATF/内控 一体","日志不可篡改 · 特权录屏 · 水印溯源"]}
+  ]},
+  {code:"L2", name:"物理与园区层", cls:"c2", border:"b2", color:"#2f80ed", cards:[
+    {t:"园区安防", id:"d1", chip:"域 1", d:["周界—出入口—楼宇—重点区 四道防线","视频 · 门禁 · 入侵报警 · 访客 · 巡更"]},
+    {t:"研发机密物理安全", id:"d2", chip:"域 2", d:["涉密区分级 · 无手机区 · 防拍照/防拍水印","U盘分档（研发只读）· 纸质与实物管控"]},
+    {t:"内部 IDC 与机房物理安全", id:"d7", chip:"域 7", d:["分区门禁双人复核 · 供电消防防雷","机柜锁控与资产台账 · 介质安全销毁"]}
+  ]},
+  {code:"L3", name:"网络与边界层", cls:"c3", border:"b3", color:"#f2994a", cards:[
+    {t:"内外网隔离与分区", id:"d3", chip:"域 3", d:["互联网/DMZ/办公/研发/OT/IDC 分域","物理/逻辑隔离 · 网闸 · 工业协议防护"]},
+    {t:"零信任接入（替代 VPN）", id:"d4", chip:"域 4", d:["SASE / ZTNA · 先认证后连接 · 资源隐身","统一身份 + 设备指纹 + UEBA"]},
+    {t:"边界防护", id:"d5", chip:"域 5", d:["NGFW · IPS · 抗 DDoS · 上网行为","SSL 解密检测 · 威胁情报联动"]},
+    {t:"WAF 与 API 防护", id:"d6", chip:"域 6 · AI攻击主入口", hot:true, d:["WAAP：WAF + BOT + API + RASP","ERP/OA/支付接口纳入漏洞管理"]},
+    {t:"内部 IDC 网络与微隔离", id:"d7", chip:"域 7", d:["东西向微分段 · 遏制横向移动","数据库审计 · 高低敏数据隔离存储"]}
+  ]},
+  {code:"L4", name:"终端与主机层", cls:"c4", border:"b4", color:"#27ae60", cards:[
+    {t:"EDR / XDR", id:"d8", chip:"域 8", d:["行为检测 · 勒索拦截 · 自动隔离与溯源","发现横向移动与长时间驻留 · 信创兼容"]},
+    {t:"终端管控", id:"d9", chip:"域 9", d:["准入控制 · 外设管控 · 软件白名单","补丁与基线 · 资产台账"]},
+    {t:"主机加固与特权访问", id:"d10", chip:"域 10", d:["基线核查 · 堡垒机/PAM 全录屏","三权分立 · 漏洞 48 小时闭环"]}
+  ]},
+  {code:"L5", name:"数据与应用层", cls:"c5", border:"b5", color:"#eb5757", cards:[
+    {t:"核心工艺防泄密", id:"d11", chip:"域 11", d:["DLP + 透明加密 + 水印 三层防护","分类分级先行 · 覆盖 CAD/三维/工艺文件"]},
+    {t:"文件安全", id:"d12", chip:"域 12", d:["NAS 文件中心 · 受控外发 · 11 步落地","权限 + 使用双边界管控"]},
+    {t:"人员流动防泄密", id:"x-people", chip:"跨域", d:["事前—事中—事后 闭环","行为基线 · 离职意向期高危预警"]},
+    {t:"支付安全", id:"d13", chip:"域 13 · 银企直联", hot:true, d:["通道双向认证 · 指令加签验签 · 白名单","HSM · 大额双人复核 · 限额熔断"]}
+  ]},
+  {code:"OPS", name:"运营与应急层", cls:"c6", border:"b6", color:"#17a2b8", cards:[
+    {t:"SOC / SIEM 态势感知", id:"d14", chip:"域 14", d:["多源日志关联分析 · 威胁狩猎","UEBA 行为分析 · SOAR 联动处置"]},
+    {t:"日志管理", id:"d14", chip:"域 14", d:["留存 ≥ 12 个月 · 防篡改（WORM）","流量回溯探针 · 统一时间源"]},
+    {t:"备份与容灾", id:"d15", chip:"域 15", d:["3-2-1-1-0 · 不可变/离线副本","异地备份 · 常态化恢复演练"]},
+    {t:"应急响应", id:"d16", chip:"域 16", d:["PICERL 六阶段 · 7\u00d724 值班","半年实战演练 · 资金异常熔断 SOP"]}
+  ]},
+  {code:"AI", name:"AI 安全专项", sub:"攻守两面", cls:"c7", border:"b7", color:"#9b51e0", cards:[
+    {t:"AI 使用管控", id:"ai1", chip:"专项", d:["AI-BOM 资产台账 · AI 网关 · AI-DLP","浏览器层管控 · 数据分级分流 · 防影子 AI"]},
+    {t:"私有化模型安全", id:"ai2", chip:"专项", d:["访问控制 · 提示注入过滤 · RAG 权限过滤","上下文隔离 · Agent 最小权限 · 成本熔断"]},
+    {t:"AI 攻击对抗", id:"ai3", chip:"专项", d:["门槛坍塌 · 29 分钟突破 · 30 美元成本","以 AI 检测对抗 AI 攻击 · 缩短修复窗口"]}
+  ]}
+];
+
+/* ============ 依 layer 字段给域分组 ============ */
+const LAYER_OF = {
+  "L1":{name:"治理层", color:"#6d5ce7"},
+  "L2":{name:"物理与园区层", color:"#2f80ed"},
+  "L3":{name:"网络与边界层", color:"#f2994a"},
+  "L4":{name:"终端与主机层", color:"#27ae60"},
+  "L5":{name:"数据与应用层", color:"#eb5757"},
+  "OPS":{name:"运营与应急层", color:"#17a2b8"},
+  "AI":{name:"AI 安全专项", color:"#9b51e0"}
+};
+
+const SECTIONS = [
+  {id:"sec-a", t:"A 定位与必要性", items:[["why","作用与必要性"]]},
+  {id:"sec-b", t:"B 目标与能力", items:[["goals","关键目标"],["funcs","具体功能"],["stack","技术选型"]]},
+  {id:"sec-c", t:"C 落地与运营", items:[["road","落地路径"],["pits","落地注意事项"],["method","实践方法论与指标"]]},
+  {id:"sec-d", t:"D 合规与关联", items:[["comp","合规映射"],["rel","关联域"]]}
+];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const byId = id => DATA.find(d=>d.id===id);
+
+/* ---------- 总览渲染 ---------- */
+function renderOverview(){
+  let h = "";
+  LAYERS.forEach((L,li)=>{
+    h += '<div class="layer">';
+    h += '<div class="band '+L.cls+'"><div class="code">'+esc(L.code)+'</div><div class="name">'+esc(L.name)+
+         (L.sub?'<br><span style="font-size:11px;font-weight:600;opacity:.9">'+esc(L.sub)+'</span>':'')+'</div></div>';
+    h += '<div class="cards">';
+    L.cards.forEach(c=>{
+      h += '<div class="card '+L.border+'" data-go="'+c.id+'" tabindex="0" role="button">'+
+             '<div class="top"><div class="t">'+esc(c.t)+'</div><div class="chip'+(c.hot?' hot':'')+'">'+esc(c.chip)+'</div></div>'+
+             '<div class="d">'+c.d.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
+             '<div class="go">查看详情 \u2192</div>'+
+           '</div>';
+    });
+    h += '</div></div>';
+    if(li < LAYERS.length-1) h += '<div class="arrow"></div>';
+  });
+  $("#ovBody").innerHTML = h;
+  document.querySelectorAll("#ovBody .card").forEach(el=>{
+    const go = ()=>{ location.hash = "#/"+el.dataset.go; };
+    el.addEventListener("click",go);
+    el.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();go();} });
+  });
+}
+
+/* ---------- 侧栏域树 ---------- */
+function renderTree(cur){
+  let h = "";
+  const order = ["L1","L2","L3","L4","L5","OPS","AI"];
+  order.forEach(lk=>{
+    const items = DATA.filter(d=>d.layer===lk);
+    if(!items.length) return;
+    const meta = LAYER_OF[lk]||{name:lk,color:"#888"};
+    h += '<div class="dgroup"><div class="dgl"><i style="background:'+meta.color+'"></i>'+esc(meta.name)+'</div>';
+    items.forEach(d=>{
+      h += '<a href="#/'+d.id+'" class="'+(d.id===cur?"on":"")+'">'+esc(d.code)+' '+esc(d.name)+'</a>';
+    });
+    h += '</div>';
+  });
+  $("#domainTree").innerHTML = h;
+}
+
+/* ---------- 详情渲染 ---------- */
+function renderDetail(id){
+  const d = byId(id);
+  if(!d){ location.hash = "#/overview"; return; }
+  const meta = LAYER_OF[d.layer]||{name:d.layerName||"", color:d.color||"#2f80ed"};
+  const c = d.color || meta.color || "#2f80ed";
+  const c2 = shade(c, 18);
+
+  // 面包屑
+  $("#crumbs").innerHTML = '<span>总览</span><span class="sep">/</span><span>'+esc(meta.name)+'</span>'+
+    '<span class="sep">/</span><b>'+esc(d.code)+' '+esc(d.name)+'</b>';
+
+  // 本页导航
+  let nav = "";
+  SECTIONS.forEach(s=>{
+    nav += '<a href="#'+s.id+'" data-anchor="'+s.id+'" style="font-weight:700;color:#3c4350">'+esc(s.t)+'</a>';
+    s.items.forEach(([k,t])=>{ nav += '<a href="#'+k+'" data-anchor="'+k+'" style="padding-left:20px">'+esc(t)+'</a>'; });
+  });
+  $("#anchors").innerHTML = nav;
+
+  // 内容
+  const chips = [];
+  if(d.priority) chips.push("建设优先级 "+d.priority);
+  if(d.maturity) chips.push("成熟度 " + d.maturity);
+  chips.push(meta.name);
+  if(d.assets && d.assets.length) chips.push("受保护资产：" + d.assets.join(" / "));
+
+  let h = '<div class="dhead" style="--c:'+c+';--c2:'+c2+'">'+
+      '<div class="dcode">'+esc(d.code)+'</div><h1>'+esc(d.name)+'</h1>'+
+      '<div class="dliner">'+esc(d.oneLiner)+'</div>'+
+      '<div class="dchips">'+chips.map(x=>'<span class="k">'+esc(x)+'</span>').join('')+'</div>'+
+    '</div>';
+
+  // A 定位与必要性
+  h += blockOpen("sec-a","A","定位与必要性","这个域是什么、为什么必须有");
+  h += '<div class="pcard" style="--c:'+c+'"><h3>作用与定位</h3><p>'+esc(d.positioning)+'</p></div>';
+  if(d.threats && d.threats.length){
+    h += '<div class="pcard" style="--c:'+c+'"><h3>要应对的威胁</h3><ul class="threats" style="--c:'+c+'">'+
+      d.threats.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>';
+  }
+  if(d.failureMode){
+    h += '<div class="callout warn"><span class="badge">若不建设</span><div>'+esc(d.failureMode)+'</div></div>';
+  }
+  h += blockClose();
+
+  // B 目标与能力
+  h += blockOpen("sec-b","B","目标与能力","做到什么算好、具体做什么、用什么实现");
+  if(d.goals && d.goals.length){
+    h += '<div class="pcard" style="--c:'+c+'"><h3 id="goals">关键目标</h3><div class="goals">'+
+      d.goals.map((g,i)=>'<div class="goal" style="--c:'+c+'"><span class="num">'+(i+1)+'</span><div class="gbody">'+
+        '<div class="gt">'+esc(g.t)+'</div>'+(g.kpi?'<span class="gk">指标：'+esc(g.kpi)+'</span>':'')+'</div></div>').join('')+
+    '</div></div>';
+  }
+  if(d.functions && d.functions.length){
+    h += '<div class="pcard" style="--c:'+c+'"><h3 id="funcs">具体功能</h3><table class="tb"><thead><tr><th style="width:20%">功能模块</th><th>说明</th><th style="width:9%">优先级</th></tr></thead><tbody>'+
+      d.functions.map(f=>'<tr><td style="font-weight:700;color:#3c4350">'+esc(f.name)+'</td><td>'+esc(f.desc)+'</td><td><span class="prio '+prioCls(f.prio)+'">'+esc(f.prio||"-")+'</span></td></tr>').join('')+
+    '</tbody></table></div>';
+  }
+  if(d.stack && d.stack.length){
+    h += '<div class="pcard" style="--c:'+c+'"><h3 id="stack">技术选型</h3><table class="tb"><thead><tr><th style="width:24%">场景</th><th style="width:28%">技术路线</th><th>代表产品 / 形态</th></tr></thead><tbody>'+
+      d.stack.map(s=>'<tr><td style="font-weight:600">'+esc(s.scenario)+'</td><td>'+esc(s.choice)+'</td><td>'+esc(s.products)+'</td></tr>').join('')+
+    '</tbody></table></div>';
+  }
+  h += blockClose();
+
+  // C 落地与运营
+  h += blockOpen("sec-c","C","落地与运营","怎么干、会踩什么坑、怎么度量");
+  if(d.roadmap && d.roadmap.length){
+    h += '<div class="pcard" style="--c:'+c+'"><h3 id="road">落地路径</h3><div class="tl" style="--c:'+c+'">'+
+      d.roadmap.map(r=>'<div class="step"><div class="dot">'+esc(r.phase)+'</div><div class="st">'+esc(r.title)+'</div><div class="sd">'+esc(r.desc)+'</div></div>').join('')+
+    '</div></div>';
+  }
+  if(d.pitfalls && d.pitfalls.length){
+    h += '<div class="pcard" style="--c:'+c+'"><h3 id="pits">落地注意事项</h3><div class="pits">'+
+      d.pitfalls.map(p=>'<div class="pit"><span class="w">!</span><div class="pt">'+esc(p)+'</div></div>').join('')+
+    '</div></div>';
+  }
+  if((d.methodSteps&&d.methodSteps.length)||(d.kpis&&d.kpis.length)){
+    h += '<div class="pcard" style="--c:'+c+'"><h3 id="method">实践方法论与指标</h3>';
+    if(d.methodSteps&&d.methodSteps.length){
+      h += '<ol class="steps">'+d.methodSteps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>';
+    }
+    if(d.kpis&&d.kpis.length){
+      h += '<div class="kpis" style="margin-top:14px">'+d.kpis.map(k=>'<span class="kpi">'+esc(k)+'</span>').join('')+'</div>';
+    }
+    h += '</div>';
+  }
+  h += blockClose();
+
+  // D 合规与关联
+  h += blockOpen("sec-d","D","合规与关联","依据哪条要求、与谁协同");
+  if(d.compliance && d.compliance.length){
+    h += '<div class="pcard" style="--c:'+c+'"><h3 id="comp">合规映射</h3><table class="tb"><thead><tr><th style="width:26%">合规基线 / 标准</th><th>承接要求</th></tr></thead><tbody>'+
+      d.compliance.map(x=>'<tr><td style="font-weight:600">'+esc(x.std)+'</td><td>'+esc(x.item)+'</td></tr>').join('')+
+    '</tbody></table></div>';
+  }
+  if(d.related && d.related.length){
+    h += '<div class="pcard" style="--c:'+c+'"><h3 id="rel">关联域</h3><div class="related">'+
+      d.related.map(r=>{
+        const rd = byId(r.id);
+        const rc = rd ? (rd.color|| (LAYER_OF[rd.layer]||{}).color || "#2f80ed") : "#9aa2af";
+        const label = rd ? (rd.code+" "+rd.name) : (r.name||r.id);
+        return rd ? '<a class="rel" href="#/'+r.id+'"><i style="background:'+rc+'"></i>'+esc(label)+'<span class="arrowr">\u203a</span></a>'
+                  : '<span class="rel" style="cursor:default"><i style="background:'+rc+'"></i>'+esc(label)+'</span>';
+      }).join('')+
+    '</div></div>';
+  }
+  h += blockClose();
+
+  h += '<div class="endnote">本页为「域档案」视图 · 内容对应总体设计报告相应章节与 IPDRR 覆盖矩阵 · 可点击左侧「全部安全域」在域间跳转，或按 <b>\u2190</b> / <b>\u2192</b> 切换上下域。</div>';
+
+  $("#content").innerHTML = h;
+  renderTree(id);
+  highlightAnchor();
+}
+
+function blockOpen(id, code, title, sub){
+  return '<section class="block" id="'+id+'"><div class="block-h"><span class="bcode">'+code+'</span>'+esc(title)+'<span class="sub">'+esc(sub)+'</span></div>';
+}
+function blockClose(){ return '</section>'; }
+function prioCls(p){ return p==="P0"?"p0":p==="P1"?"p1":"p2"; }
+
+/* 颜色加深/变体 */
+function shade(hex, amt){
+  const n = parseInt(hex.replace("#",""),16);
+  let r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  r=Math.max(0,Math.min(255,r+amt)); g=Math.max(0,Math.min(255,g+amt)); b=Math.max(0,Math.min(255,b+amt));
+  return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
+
+/* ---------- 锚点高亮 ---------- */
+function highlightAnchor(){
+  const links = [...document.querySelectorAll("#anchors a")];
+  const targets = links.map(a=>({a, el:document.getElementById(a.dataset.anchor)})).filter(x=>x.el);
+  const io = new IntersectionObserver(es=>{
+    es.forEach(e=>{
+      if(e.isIntersecting){
+        links.forEach(l=>l.classList.remove("on"));
+        const hit = targets.find(t=>t.el===e.target);
+        if(hit) hit.a.classList.add("on");
+      }
+    });
+  },{rootMargin:"-130px 0px -70% 0px", threshold:0});
+  targets.forEach(t=>io.observe(t.el));
+}
+
+/* ---------- 路由 ---------- */
+const ORDER = () => DATA.map(d=>d.id);
+function currentId(){
+  const h = location.hash.replace(/^#\//,"");
+  if(!h || h==="overview") return null;
+  return byId(h) ? h : null;
+}
+function route(){
+  const id = currentId();
+  if(id){
+    $("#view-overview").hidden = true;
+    $("#view-detail").hidden = false;
+    renderDetail(id);
+    if(!route._jump) window.scrollTo({top:0});
+    route._jump = false;
+    updatePager(id);
+  }else{
+    $("#view-detail").hidden = true;
+    $("#view-overview").hidden = false;
+    window.scrollTo({top:0});
+  }
+  closeResults();
+}
+function updatePager(id){
+  const arr = ORDER(), i = arr.indexOf(id);
+  $("#btnPrev").disabled = i<=0;
+  $("#btnNext").disabled = i>=arr.length-1;
+  $("#btnPrev").style.opacity = i<=0?.4:1;
+  $("#btnNext").style.opacity = i>=arr.length-1?.4:1;
+}
+
+/* ---------- 搜索 ---------- */
+function closeResults(){ $("#results").hidden = true; }
+function search(kw){
+  kw = kw.trim().toLowerCase();
+  if(!kw) return [];
+  return DATA.map(d=>{
+    let score = 0; const hay = [];
+    hay.push(d.name, d.code, d.oneLiner||"", d.positioning||"", (d.assets||[]).join(" "), (d.tags||[]).join(" "));
+    (d.functions||[]).forEach(f=>hay.push(f.name+" "+(f.desc||"")));
+    (d.stack||[]).forEach(s=>hay.push(s.scenario+" "+(s.choice||"")+" "+(s.products||"")));
+    const text = hay.join(" ").toLowerCase();
+    if((d.name||"").toLowerCase().includes(kw)) score += 10;
+    if((d.code||"").toLowerCase().includes(kw)) score += 6;
+    if(text.includes(kw)) score += 3;
+    return {d, score};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8).map(x=>x.d);
+}
+function renderResults(list, kw){
+  const box = $("#results");
+  if(!list.length){ box.innerHTML = '<div class="empty">未找到与「'+esc(kw)+'」相关的安全域</div>'; box.hidden=false; return; }
+  box.innerHTML = list.map(d=>{
+    const c = d.color || (LAYER_OF[d.layer]||{}).color || "#2f80ed";
+    return '<div class="ri" data-go="'+d.id+'"><span class="rc" style="background:'+c+'">'+esc(d.code)+'</span>'+
+      '<span class="rn">'+esc(d.name)+'</span><span class="rl">'+esc((LAYER_OF[d.layer]||{}).name||"")+'</span></div>';
+  }).join("");
+  box.hidden = false;
+  box.querySelectorAll(".ri").forEach(el=>el.addEventListener("click",()=>{ location.hash="#/"+el.dataset.go; }));
+}
+
+/* ---------- 事件绑定 ---------- */
+function bind(){
+  $("#btnBack").addEventListener("click",()=>{ location.hash="#/overview"; });
+  $("#btnPrev").addEventListener("click",()=>{ const a=ORDER(),i=a.indexOf(currentId()); if(i>0) location.hash="#/"+a[i-1]; });
+  $("#btnNext").addEventListener("click",()=>{ const a=ORDER(),i=a.indexOf(currentId()); if(i<a.length-1) location.hash="#/"+a[i+1]; });
+
+  $("#q").addEventListener("input",e=>{ const kw=e.target.value; if(!kw.trim()){closeResults();return;} renderResults(search(kw), kw); });
+  $("#q").addEventListener("focus",e=>{ if(e.target.value.trim()) renderResults(search(e.target.value), e.target.value); });
+  document.addEventListener("click",e=>{ if(!e.target.closest(".searchwrap")) closeResults(); });
+
+  document.addEventListener("keydown",e=>{
+    const typing = document.activeElement && document.activeElement.tagName==="INPUT";
+    if(e.key==="Escape"){ if(typing){ $("#q").blur(); closeResults(); } else { location.hash="#/overview"; } return; }
+    if(typing) return;
+    if(e.key==="ArrowLeft"){ const a=ORDER(),i=a.indexOf(currentId()); if(i>0) location.hash="#/"+a[i-1]; }
+    if(e.key==="ArrowRight"){ const a=ORDER(),i=a.indexOf(currentId()); if(i<a.length-1) location.hash="#/"+a[i+1]; }
+  });
+
+  // 锚点平滑滚动（内容区在文档流中）
+  document.addEventListener("click",e=>{
+    const a = e.target.closest('#anchors a');
+    if(!a) return;
+    e.preventDefault();
+    const el = document.getElementById(a.dataset.anchor);
+    if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+
+  window.addEventListener("hashchange",route);
+}
+
+/* ---------- 启动 ---------- */
+renderOverview();
+bind();
+if(!location.hash) location.hash = "#/overview";
+route();
+</script>
+</body>
+</html>
